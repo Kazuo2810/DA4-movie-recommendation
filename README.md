@@ -82,8 +82,8 @@ uvicorn app.main:app --reload --port 8004
 
 ## 7. Triển khai Render
 
-Repository tổng `Kazuo2810/Tran_Duy_Phuc`:
-- Root Directory: `DA4`
+Repository riêng `Kazuo2810/DA4-movie-recommendation`:
+- Root Directory: để trống (repository này đã là DA4)
 - Build Command: `pip install -r requirements.txt && python -m training.train`
 - Start Command: `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
 - Health Check Path: `/health`
