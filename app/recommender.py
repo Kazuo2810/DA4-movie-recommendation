@@ -58,7 +58,7 @@ class MovieRecommender:
 
         user_idx = self.user_to_idx[user_id]
         rated = self.user_item.getrow(user_idx)
-        cf_scores = np.asarray(rated @ self.item_similarity).ravel()
+        cf_scores = (rated @ self.item_similarity).toarray().ravel()
 
         if rated.nnz:
             rated_items = rated.indices
