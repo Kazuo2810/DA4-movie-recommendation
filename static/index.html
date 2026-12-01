@@ -23,25 +23,128 @@ footer{max-width:1180px;margin:32px auto;padding:0 20px 28px;color:var(--muted);
 <div class="stat"><b>—</b><span>Phim</span></div><div class="stat"><b>—</b><span>Người dùng</span></div><div class="stat"><b>—</b><span>Lượt đánh giá</span></div><div class="stat"><b>—</b><span>Điểm trung bình</span></div>
 </section>
 <section class="grid">
-<div class="panel"><h2>Gợi ý theo người dùng</h2><p class="muted">Nhập userId có trong MovieLens (1–610).</p><div class="controls"><input id="userId" type="number" min="1" max="610" value="1" placeholder="Ví dụ: 1"><button onclick="recommendUser()">Gợi ý phim</button></div></div>
+<div class="panel"><h2>Gợi ý theo hồ sơ mẫu MovieLens</h2><p class="muted">Nhập userId có trong MovieLens (1–610).</p><div class="controls"><input id="userId" type="number" min="1" max="610" value="1" placeholder="Ví dụ: 1"><button onclick="recommendUser()">Gợi ý phim</button></div></div>
 <div class="panel"><h2>Tìm phim tương tự</h2><p class="muted">Nhập tên phim để tìm và chọn phim muốn khám phá.</p><div class="controls"><input id="query" placeholder="Tên phim, ví dụ Toy Story"><button onclick="searchMovies()">Tìm phim</button></div><div id="searchResults"></div></div>
 </section>
+<section class="panel"><h2>Gợi ý cho tôi</h2><p class="muted">Lưu tối đa 5 phim yêu thích trên trình duyệt này để nhận gợi ý.</p><div id="favoriteMovies"></div><button id="suggestFavorites" class="secondary" type="button">Xem gợi ý từ phim yêu thích</button><p id="favoriteStatus" role="status"></p></section>
 <section class="results"><div class="results-head"><h2 id="resultTitle">Phim phổ biến</h2><button class="secondary" onclick="loadPopular()">Xem phim phổ biến</button></div><div class="cards" id="results"><div class="empty">Đang tải dữ liệu...</div></div></section>
 </main>
 <footer>MovieLens latest-small · GroupLens Research, University of Minnesota · Kết quả gợi ý mang tính tham khảo.</footer>
 <script>
 const $=id=>document.getElementById(id);
 async function api(path){const r=await fetch(path);const d=await r.json();if(!r.ok)throw new Error(d.detail||"Không thể tải dữ liệu");return d}
-function render(items,target="results"){const el=$(target);if(!items.length){el.innerHTML='<div class="empty">Không tìm thấy kết quả phù hợp.</div>';return}
-el.innerHTML=items.map(m=>'<article class="movie"><h3>'+escapeHtml(m.title)+'</h3><div>'+String(m.genres||"").split("|").slice(0,4).map(g=>'<span class="tag">'+escapeHtml(g)+'</span>').join("")+'</div><div class="rating">★ '+Number(m.average_rating||0).toFixed(2)+' · '+Number(m.rating_count||0)+' lượt đánh giá</div><button class="secondary" style="margin-top:10px;padding:7px 10px" onclick="recommendMovie('+m.movieId+',\''+escapeJs(m.title)+'\')">Phim tương tự</button></article>').join("")}
-function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function escapeJs(s){return String(s).replace(/\\/g,"\\\\").replace(/'/g,"\\'")}
+const favoriteKey = "da4.favoriteMovies";
+let favorites = [];
+try {
+ const saved = JSON.parse(localStorage.getItem(favoriteKey) || "[]");
+ if (Array.isArray(saved)) {
+  favorites = saved.filter(movie => Number.isInteger(movie?.movieId) &&
+   typeof movie.title === "string").slice(0, 5);
+ }
+} catch {}
+
+function render(items, target = "results") {
+ const root = $(target);
+ root.replaceChildren();
+ if (!items.length) {
+  root.textContent = "Không tìm thấy kết quả phù hợp.";
+  return;
+ }
+ for (const movie of items) {
+  const card = document.createElement("article");
+  card.className = "movie";
+  const title = document.createElement("h3");
+  title.textContent = movie.title;
+  const genres = document.createElement("div");
+  for (const genre of String(movie.genres || "").split("|").slice(0, 4)) {
+   const tag = document.createElement("span");
+   tag.className = "tag";
+   tag.textContent = genre;
+   genres.append(tag);
+  }
+  const rating = document.createElement("div");
+  rating.className = "rating";
+  rating.textContent = "★ " + Number(movie.average_rating || 0).toFixed(2) +
+   " · " + Number(movie.rating_count || 0) + " lượt đánh giá";
+  const similar = document.createElement("button");
+  similar.className = "secondary";
+  similar.textContent = "Phim tương tự";
+  similar.onclick = () => recommendMovie(movie.movieId, movie.title);
+  const favorite = document.createElement("button");
+  favorite.className = "secondary";
+  favorite.textContent = "Lưu yêu thích";
+  favorite.onclick = () => {
+   if (favorites.some(item => item.movieId === movie.movieId)) {
+    $("favoriteStatus").textContent = "Phim này đã có trong danh sách.";
+   } else if (favorites.length >= 5) {
+    $("favoriteStatus").textContent = "Bỏ một phim đã lưu trước khi thêm phim khác.";
+   } else {
+    favorites.push({movieId: movie.movieId, title: movie.title});
+    saveFavorites();
+   }
+  };
+  card.append(title, genres, rating, similar, favorite);
+  root.append(card);
+ }
+}
+
+function showFavorites() {
+ const root = $("favoriteMovies");
+ root.replaceChildren();
+ for (const movie of favorites) {
+  const remove = document.createElement("button");
+  remove.className = "secondary";
+  remove.textContent = "Bỏ " + movie.title;
+  remove.onclick = () => {
+   favorites = favorites.filter(item => item.movieId !== movie.movieId);
+   saveFavorites();
+  };
+  root.append(remove);
+ }
+ $("suggestFavorites").disabled = !favorites.length;
+}
+
+function saveFavorites() {
+ try {
+  localStorage.setItem(favoriteKey, JSON.stringify(favorites));
+  $("favoriteStatus").textContent = "Đã cập nhật danh sách yêu thích.";
+ } catch {
+  $("favoriteStatus").textContent = "Danh sách chỉ khả dụng trong phiên hiện tại.";
+ }
+ showFavorites();
+}
+
+$("suggestFavorites").onclick = async () => {
+ const films = [...favorites];
+ $("favoriteStatus").textContent = "Đang tải gợi ý…";
+ try {
+  const batches = await Promise.all(films.map(movie =>
+   api("/api/recommend/movie/" + movie.movieId + "?limit=20")));
+  const excluded = new Set(films.map(movie => movie.movieId));
+  const ranked = new Map();
+  for (const batch of batches) {
+   for (const movie of batch.items) {
+    if (excluded.has(movie.movieId)) continue;
+    const score = Number(movie.recommendation_score) || 0;
+    ranked.set(movie.movieId, {movie, score: (ranked.get(movie.movieId)?.score || 0) + score});
+   }
+  }
+  $("resultTitle").textContent = "Gợi ý cho tôi";
+  render([...ranked.values()].sort((a, b) => b.score - a.score)
+   .slice(0, 12).map(item => item.movie));
+  $("favoriteStatus").textContent = "";
+ } catch (error) {
+  $("favoriteStatus").textContent = error.message;
+ }
+};
+showFavorites();
+
 async function loadStats(){const s=await api("/api/stats");$("stats").innerHTML=[["movies","Phim"],["users","Người dùng"],["ratings","Lượt đánh giá"],["mean_rating","Điểm trung bình"]].map(([k,l])=>'<div class="stat"><b>'+Number(s[k]).toLocaleString("vi-VN")+'</b><span>'+l+'</span></div>').join("")}
 async function loadPopular(){ $("resultTitle").textContent="Phim phổ biến";render((await api("/api/popular")).items)}
-async function recommendUser(){try{$("resultTitle").textContent="Gợi ý cho người dùng "+$("userId").value;render((await api("/api/recommend/user/"+encodeURIComponent($("userId").value))).items)}catch(e){$("results").innerHTML='<div class="empty">'+escapeHtml(e.message)+'</div>'}}
+async function recommendUser(){try{$("resultTitle").textContent="Gợi ý cho người dùng "+$("userId").value;render((await api("/api/recommend/user/"+encodeURIComponent($("userId").value))).items)}catch(e){$("results").textContent=e.message}}
 async function searchMovies(){try{const data=await api("/api/search?q="+encodeURIComponent($("query").value));render(data.items,"searchResults")}catch(e){$("searchResults").textContent=e.message}}
 async function recommendMovie(id,title){try{$("resultTitle").textContent='Phim tương tự: '+title;render((await api("/api/recommend/movie/"+id)).items)}catch(e){$("results").textContent=e.message}}
 $("query").addEventListener("keydown",e=>{if(e.key==="Enter")searchMovies()});
-Promise.all([loadStats(),loadPopular()]).catch(e=>{$("results").innerHTML='<div class="empty">'+escapeHtml(e.message)+'</div>'});
+Promise.all([loadStats(),loadPopular()]).catch(e=>{$("results").textContent=e.message});
 </script>
 </body></html>
