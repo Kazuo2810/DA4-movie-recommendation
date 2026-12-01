@@ -1,6 +1,12 @@
 name: Train model artifacts
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/train-artifacts.yml'
+      - 'training/**'
+      - 'requirements.txt'
 permissions:
   contents: write
 concurrency:
