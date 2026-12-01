@@ -27,6 +27,9 @@ class MovieRecommender:
         self.popularity = data["popularity"]
         self.mean_rating = data["mean_rating"]
 
+    def movie_details(self, movie_id: int):
+        return self._movie_payload(self.movies.iloc[self.movie_to_idx[movie_id]])
+
     def stats(self):
         return {
             "movies": int(len(self.movies)),

@@ -14,6 +14,7 @@ main{max-width:1180px;margin:26px auto;padding:0 20px}.stats{display:grid;grid-t
 .results{margin-top:18px}.results-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.movie{border:1px solid var(--line);background:#111a2c;border-radius:13px;padding:14px;min-height:130px}.movie h3{font-size:15px;margin:0 0 9px}.tag{display:inline-block;color:#b9c5ff;background:#273255;border-radius:20px;padding:3px 8px;font-size:11px;margin:2px 4px 2px 0}.rating{color:#f6cf75;font-size:13px;margin-top:8px}.empty{color:var(--muted);padding:20px;border:1px dashed var(--line);border-radius:12px}
 footer{max-width:1180px;margin:32px auto;padding:0 20px 28px;color:var(--muted);font-size:12px}
 @media(max-width:760px){.stats{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:1fr}.cards{grid-template-columns:repeat(2,1fr)}}@media(max-width:430px){.cards{grid-template-columns:1fr}.controls{flex-direction:column}}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
@@ -26,19 +27,42 @@ footer{max-width:1180px;margin:32px auto;padding:0 20px 28px;color:var(--muted);
 <div class="panel"><h2>Gợi ý theo hồ sơ mẫu MovieLens</h2><p class="muted">Nhập userId có trong MovieLens (1–610).</p><div class="controls"><input id="userId" type="number" min="1" max="610" value="1" placeholder="Ví dụ: 1"><button onclick="recommendUser()">Gợi ý phim</button></div></div>
 <div class="panel"><h2>Tìm phim tương tự</h2><p class="muted">Nhập tên phim để tìm và chọn phim muốn khám phá.</p><div class="controls"><input id="query" placeholder="Tên phim, ví dụ Toy Story"><button onclick="searchMovies()">Tìm phim</button></div><div id="searchResults"></div></div>
 </section>
-<section class="panel"><h2>Gợi ý cho tôi</h2><p class="muted">Lưu tối đa 5 phim yêu thích trên trình duyệt này để nhận gợi ý.</p><div id="favoriteMovies"></div><button id="suggestFavorites" class="secondary" type="button">Xem gợi ý từ phim yêu thích</button><p id="favoriteStatus" role="status"></p></section>
+<section class="panel"><h2>Tài khoản DA4</h2>
+<form id="loginForm" class="controls">
+<input name="username" aria-label="Tên đăng nhập" placeholder="Tên đăng nhập" autocomplete="username" required>
+<input name="password" type="password" aria-label="Mật khẩu" placeholder="Mật khẩu" autocomplete="current-password" required>
+<button>Đăng nhập</button>
+</form>
+<button id="logoutButton" type="button" class="secondary" hidden>Đăng xuất</button>
+<p id="accountStatus" role="status"></p></section>
+<section class="panel"><h2>Gợi ý cho tôi</h2><p class="muted" id="favoriteMode"></p><div id="favoriteMovies"></div><button id="suggestFavorites" class="secondary" type="button">Xem gợi ý từ phim yêu thích</button><p id="favoriteStatus" role="status"></p></section>
 <section class="results"><div class="results-head"><h2 id="resultTitle">Phim phổ biến</h2><button class="secondary" onclick="loadPopular()">Xem phim phổ biến</button></div><div class="cards" id="results"><div class="empty">Đang tải dữ liệu...</div></div></section>
 </main>
 <footer>MovieLens latest-small · GroupLens Research, University of Minnesota · Kết quả gợi ý mang tính tham khảo.</footer>
 <script>
 const $=id=>document.getElementById(id);
-async function api(path){const r=await fetch(path);const d=await r.json();if(!r.ok)throw new Error(d.detail||"Không thể tải dữ liệu");return d}
+async function api(path, method = "GET", body) {
+ const headers = method === "GET" ? {} : {"X-DA4-Request": "1"};
+ if (body !== undefined) headers["Content-Type"] = "application/json";
+ const response = await fetch(path, {method, headers, body: JSON.stringify(body)});
+ const data = await response.json();
+ if (!response.ok) {
+  const error = new Error(typeof data.detail === "string" ? data.detail : "Không thể xử lý yêu cầu.");
+  error.status = response.status;
+  throw error;
+ }
+ return data;
+}
 const favoriteKey = "da4.favoriteMovies";
-let favorites = [];
+let guestFavorites = [];
+let accountFavorites = [];
+let account = null;
+let changing = true;
+const activeFavorites = () => account ? accountFavorites : guestFavorites;
 try {
  const saved = JSON.parse(localStorage.getItem(favoriteKey) || "[]");
  if (Array.isArray(saved)) {
-  favorites = saved.filter(movie => Number.isInteger(movie?.movieId) &&
+  guestFavorites = saved.filter(movie => Number.isInteger(movie?.movieId) &&
    typeof movie.title === "string").slice(0, 5);
  }
 } catch {}
@@ -73,16 +97,7 @@ function render(items, target = "results") {
   const favorite = document.createElement("button");
   favorite.className = "secondary";
   favorite.textContent = "Lưu yêu thích";
-  favorite.onclick = () => {
-   if (favorites.some(item => item.movieId === movie.movieId)) {
-    $("favoriteStatus").textContent = "Phim này đã có trong danh sách.";
-   } else if (favorites.length >= 5) {
-    $("favoriteStatus").textContent = "Bỏ một phim đã lưu trước khi thêm phim khác.";
-   } else {
-    favorites.push({movieId: movie.movieId, title: movie.title});
-    saveFavorites();
-   }
-  };
+  favorite.onclick = () => updateFavorite(movie, true);
   card.append(title, genres, rating, similar, favorite);
   root.append(card);
  }
@@ -91,35 +106,111 @@ function render(items, target = "results") {
 function showFavorites() {
  const root = $("favoriteMovies");
  root.replaceChildren();
- for (const movie of favorites) {
+ const films = activeFavorites();
+ for (const movie of films) {
   const remove = document.createElement("button");
   remove.className = "secondary";
   remove.textContent = "Bỏ " + movie.title;
-  remove.onclick = () => {
-   favorites = favorites.filter(item => item.movieId !== movie.movieId);
-   saveFavorites();
-  };
+  remove.onclick = () => updateFavorite(movie, false);
   root.append(remove);
  }
- $("suggestFavorites").disabled = !favorites.length;
+ $("suggestFavorites").disabled = !films.length;
+ $("favoriteMode").textContent = account ?
+  "Lưu tối đa 5 phim vào tài khoản." : "Khách có thể lưu tối đa 5 phim trên trình duyệt này.";
 }
 
-function saveFavorites() {
+async function loadAccountFavorites() {
+ accountFavorites = (await api("/api/favorites")).items;
+}
+
+async function updateFavorite(movie, save) {
+ if (changing) return;
+ changing = true;
+ const status = $("favoriteStatus");
  try {
-  localStorage.setItem(favoriteKey, JSON.stringify(favorites));
-  $("favoriteStatus").textContent = "Đã cập nhật danh sách yêu thích.";
- } catch {
-  $("favoriteStatus").textContent = "Danh sách chỉ khả dụng trong phiên hiện tại.";
+  if (account) {
+   await api("/api/favorites/" + movie.movieId, save ? "PUT" : "DELETE");
+   await loadAccountFavorites();
+  } else {
+   if (save && guestFavorites.some(item => item.movieId === movie.movieId)) return;
+   if (save && guestFavorites.length >= 5) throw new Error("Bạn có thể lưu tối đa 5 phim yêu thích.");
+   guestFavorites = save ? [...guestFavorites, {movieId: movie.movieId, title: movie.title}]
+    : guestFavorites.filter(item => item.movieId !== movie.movieId);
+   localStorage.setItem(favoriteKey, JSON.stringify(guestFavorites));
+  }
+  status.textContent = "Đã cập nhật danh sách yêu thích.";
+ } catch (error) {
+  status.textContent = error.message;
+ } finally {
+  changing = false;
+  showFavorites();
  }
+}
+
+function showAccount() {
+ $("loginForm").hidden = Boolean(account);
+ $("logoutButton").hidden = !account;
+ $("accountStatus").textContent = account ? "Đã đăng nhập: " + account.name : "";
+ $("favoriteStatus").textContent = "";
  showFavorites();
 }
 
+async function restoreAccount() {
+ try {
+  account = (await api("/api/auth/me")).user;
+  showAccount();
+  await loadAccountFavorites();
+ } catch (error) {
+  if (error.status !== 401) $("favoriteStatus").textContent = error.message;
+ } finally {
+  changing = false;
+  showFavorites();
+ }
+}
+
+$("loginForm").onsubmit = async event => {
+ event.preventDefault();
+ if (changing) return;
+ changing = true;
+ const form = event.currentTarget;
+ try {
+  const values = new FormData(form);
+  account = (await api("/api/auth/login", "POST", Object.fromEntries(values))).user;
+  showAccount();
+  await loadAccountFavorites();
+ } catch (error) {
+  $("accountStatus").textContent = error.message;
+ } finally {
+  form.elements.password.value = "";
+  changing = false;
+  showFavorites();
+ }
+};
+
+$("logoutButton").onclick = async () => {
+ if (changing) return;
+ changing = true;
+ try {
+  await api("/api/auth/logout", "POST");
+  account = null;
+  accountFavorites = [];
+  showAccount();
+  await loadPopular();
+ } catch (error) {
+  $("accountStatus").textContent = error.message;
+ } finally {
+  changing = false;
+ }
+};
+
 $("suggestFavorites").onclick = async () => {
- const films = [...favorites];
+ const owner = account;
+ const films = [...activeFavorites()];
  $("favoriteStatus").textContent = "Đang tải gợi ý…";
  try {
   const batches = await Promise.all(films.map(movie =>
    api("/api/recommend/movie/" + movie.movieId + "?limit=20")));
+  if (owner !== account) return;
   const excluded = new Set(films.map(movie => movie.movieId));
   const ranked = new Map();
   for (const batch of batches) {
@@ -137,7 +228,8 @@ $("suggestFavorites").onclick = async () => {
   $("favoriteStatus").textContent = error.message;
  }
 };
-showFavorites();
+showAccount();
+restoreAccount();
 
 async function loadStats(){const s=await api("/api/stats");$("stats").innerHTML=[["movies","Phim"],["users","Người dùng"],["ratings","Lượt đánh giá"],["mean_rating","Điểm trung bình"]].map(([k,l])=>'<div class="stat"><b>'+Number(s[k]).toLocaleString("vi-VN")+'</b><span>'+l+'</span></div>').join("")}
 async function loadPopular(){ $("resultTitle").textContent="Phim phổ biến";render((await api("/api/popular")).items)}

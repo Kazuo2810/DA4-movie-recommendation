@@ -1,11 +1,13 @@
 from __future__ import annotations
 
+import os
 from pathlib import Path
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import Depends, FastAPI, HTTPException, Query, Response
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 
 from .recommender import MovieRecommender
+from . import auth, favorites
 
 ROOT = Path(__file__).resolve().parents[1]
 STATIC = ROOT / "static"
@@ -16,6 +18,7 @@ app = FastAPI(
     version="1.0.0",
 )
 
+app.include_router(auth.router)
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
 recommender = None
 
@@ -24,6 +27,7 @@ recommender = None
 def load_model():
     global recommender
     recommender = MovieRecommender()
+    favorites.initialize()
 
 
 @app.get("/", response_class=HTMLResponse)
@@ -69,3 +73,32 @@ def recommend_movie(movie_id: int, limit: int = Query(10, ge=1, le=30)):
         return {"movie_id": movie_id, "items": recommender.recommend_for_movie(movie_id, limit)}
     except KeyError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+def favorites_enabled():
+    if not os.getenv("DA4_DATABASE_URL", "").strip():
+        raise HTTPException(503, "DA4 chưa được cấu hình PostgreSQL.")
+
+
+@app.get("/api/favorites", dependencies=[Depends(favorites_enabled)])
+def list_favorites(response: Response, user=Depends(auth.current_user)):
+    response.headers["Cache-Control"] = "private, no-store"
+    return {"items": [recommender.movie_details(movie_id) for movie_id in favorites.list_ids(user["id"])
+                      if movie_id in recommender.movie_to_idx]}
+
+
+@app.put("/api/favorites/{movie_id}", dependencies=[Depends(auth.browser_write), Depends(favorites_enabled)])
+def add_favorite(movie_id: int, user=Depends(auth.current_user)):
+    if movie_id not in recommender.movie_to_idx:
+        raise HTTPException(404, "Không tìm thấy phim.")
+    try:
+        favorites.add(user["id"], movie_id)
+    except favorites.FavoritesFull as exc:
+        raise HTTPException(409, "Bạn có thể lưu tối đa 5 phim yêu thích.") from exc
+    return {"ok": True}
+
+
+@app.delete("/api/favorites/{movie_id}", dependencies=[Depends(auth.browser_write), Depends(favorites_enabled)])
+def remove_favorite(movie_id: int, user=Depends(auth.current_user)):
+    favorites.remove(user["id"], movie_id)
+    return {"ok": True}
