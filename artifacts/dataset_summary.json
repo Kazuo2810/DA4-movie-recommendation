@@ -1,0 +1,14 @@
+{
+  "dataset":"MovieLens latest-small",
+  "ratings":100836,
+  "tag_applications":3683,
+  "movies":9742,
+  "users":610,
+  "average_rating":3.5016,
+  "rating_scale":"0.5 to 5.0",
+  "models":[
+    "Item-based Collaborative Filtering",
+    "TF-IDF Content-Based Filtering",
+    "Hybrid Recommendation"
+  ]
+}
