@@ -4,6 +4,7 @@ from pathlib import Path
 from urllib.request import Request, urlopen
 from zipfile import ZipFile, is_zipfile
 import io
+import os
 
 import joblib
 import numpy as np
@@ -171,4 +172,10 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    if os.getenv("RENDER") == "true":
+        artifact_path = ARTIFACT_DIR / "movie_recommender.joblib"
+        if not artifact_path.is_file():
+            raise SystemExit("Model artifact missing. Run the Train model artifacts workflow first.")
+        print(f"Using published model artifact: {artifact_path}", flush=True)
+    else:
+        main()
