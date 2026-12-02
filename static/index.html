@@ -52,21 +52,18 @@ a:focus-visible, summary:focus-visible {outline:2px solid var(--accent);outline-
  .site-name {font-size:19px;}
  .site-action {padding-inline:8px;}
 }
-.history-popover {position:absolute;z-index:4;right:0;top:calc(100% + 8px);width:min(325px,calc(100vw - 24px));box-shadow:0 12px 30px #0007;}
-@media(max-width:700px) {
- .site-actions {position:relative;}
- #historyMenu {position:static;}
-}
-.history-head {display:flex;justify-content:space-between;align-items:center;gap:8px;}
-.history-head h2 {margin:0;}
-.history-head button {padding:6px 9px;font-size:12px;}
-#historyItems {display:grid;gap:5px;max-height:45vh;overflow:auto;}
+.history-notice {padding:14px 16px;border:1px solid #6b3440;border-radius:12px;background:#351e25;color:#ffc4cf;}
+.history-head {display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px;}
+.history-head h1 {font-size:clamp(21px,4vw,30px);margin:0;}
+.history-head button {white-space:nowrap;}
+#historyFilter {width:100%;border-radius:24px;}
+#historyItems {display:grid;gap:8px;margin-top:18px;}
 #historyItems button {text-align:left;overflow-wrap:anywhere;}
+.history-empty {text-align:center;color:var(--muted);padding:32px 0;}
 @media(max-width:430px) {
  .site-name {grid-column:1/-1;}
  .site-actions {grid-column:1/-1;grid-row:2;justify-content:flex-end;}
  .site-search {grid-row:3;}
-
 }
 </style>
 </head>
@@ -79,14 +76,7 @@ a:focus-visible, summary:focus-visible {outline:2px solid var(--accent);outline-
    <button type="submit">Tìm phim</button>
   </form>
   <nav class="site-actions" aria-label="Điều hướng DA4">
-   <details id="historyMenu">
-    <summary class="site-action">↶ Lịch sử</summary>
-    <section class="panel history-popover" aria-label="Lịch sử hoạt động">
-     <div class="history-head"><h2>Lịch sử</h2><button id="clearHistory" type="button" class="secondary">Xóa lịch sử</button></div>
-     <p class="muted">Lưu trên trình duyệt này.</p>
-     <div id="historyItems"></div>
-    </section>
-   </details>
+   <a href="#history" class="site-action" id="historyLink">↶ Lịch sử</a>
    <a href="#favorites" class="site-action" title="Phim đã lưu">♡ Theo dõi</a>
    <details id="accountMenu"><summary class="site-action" id="accountMenuLabel">Đăng nhập</summary><section class="panel account-popover"><h2>Tài khoản DA4</h2>
 <form id="loginForm" class="controls">
@@ -100,7 +90,7 @@ a:focus-visible, summary:focus-visible {outline:2px solid var(--accent);outline-
  </div>
 </header>
 <div class="intro" id="home"><div class="eyebrow">Data Science Project · DA4</div><h1>Gợi ý phim CineMatch</h1><div class="sub">Khám phá phim phù hợp bằng cách kết hợp Collaborative Filtering và Content-Based Filtering trên bộ dữ liệu MovieLens.</div></div>
-<main>
+<main id="browsePage">
 <section class="stats" id="stats">
 <div class="stat"><b>—</b><span>Phim</span></div><div class="stat"><b>—</b><span>Người dùng</span></div><div class="stat"><b>—</b><span>Lượt đánh giá</span></div><div class="stat"><b>—</b><span>Điểm trung bình</span></div>
 </section>
@@ -111,6 +101,17 @@ a:focus-visible, summary:focus-visible {outline:2px solid var(--accent);outline-
 
 <section class="panel" id="favorites"><h2>Gợi ý cho tôi</h2><p class="muted" id="favoriteMode"></p><div id="favoriteMovies"></div><button id="suggestFavorites" class="secondary" type="button">Xem gợi ý từ phim yêu thích</button><p id="favoriteStatus" role="status"></p></section>
 <section class="results"><div class="results-head"><h2 id="resultTitle">Phim phổ biến</h2><button class="secondary" onclick="loadPopular()">Xem phim phổ biến</button></div><div class="cards" id="results"><div class="empty">Đang tải dữ liệu...</div></div></section>
+</main>
+<main id="history" hidden>
+ <p class="history-notice"><strong>Lưu ý.</strong> Lịch sử tìm phim và mở gợi ý được lưu trên trình duyệt này. Nếu bạn xóa dữ liệu trang web, lịch sử sẽ mất.</p>
+ <section class="panel history-tools" aria-labelledby="historyTitle">
+  <div class="history-head">
+   <h1 id="historyTitle" tabindex="-1">Lịch sử phim</h1>
+   <button id="clearHistory" type="button" class="secondary">Xóa tất cả</button>
+  </div>
+  <input id="historyFilter" type="search" aria-label="Tìm phim trong lịch sử" placeholder="Tìm kiếm phim trong lịch sử…">
+ </section>
+ <section id="historyItems" class="panel" aria-label="Hoạt động gần đây"></section>
 </main>
 <footer>MovieLens latest-small · GroupLens Research, University of Minnesota · Kết quả gợi ý mang tính tham khảo.</footer>
 <script>
@@ -324,17 +325,23 @@ function renderHistory() {
  const root = $("historyItems");
  root.replaceChildren();
  $("clearHistory").disabled = !activityHistory.length;
- if (!activityHistory.length) {
-  root.textContent = "Chưa có hoạt động.";
+ const query = $("historyFilter").value.trim().toLocaleLowerCase("vi");
+ const items = activityHistory.filter(item => item.label.toLocaleLowerCase("vi").includes(query));
+ if (!items.length) {
+  const empty = document.createElement("div");
+  empty.className = "history-empty";
+  empty.textContent = activityHistory.length ? "Không tìm thấy phim phù hợp." : "Bạn chưa có lịch sử phim.";
+  root.append(empty);
   return;
  }
- for (const item of activityHistory) {
+ for (const item of items) {
   const button = document.createElement("button");
   button.type = "button";
   button.className = "secondary";
   button.textContent = (item.type === "search" ? "Tìm phim · " : "Phim tương tự · ") + item.label;
   button.onclick = async () => {
-   $("historyMenu").open = false;
+   location.hash = "#home";
+   showCurrentPage();
    if (item.type === "search") {
     $("query").value = item.label;
     $("searchForm").requestSubmit();
@@ -347,7 +354,23 @@ function renderHistory() {
  }
 }
 $("clearHistory").onclick = () => { activityHistory = []; saveHistory(); };
+$("historyFilter").addEventListener("input", renderHistory);
+
+function showCurrentPage() {
+ const onHistory = location.hash === "#history";
+ $("history").hidden = !onHistory;
+ $("browsePage").hidden = onHistory;
+ $("home").hidden = onHistory;
+ if (onHistory) {
+  $("historyLink").setAttribute("aria-current", "page");
+  $("historyTitle").focus();
+ } else {
+  $("historyLink").removeAttribute("aria-current");
+ }
+}
+window.addEventListener("hashchange", showCurrentPage);
 renderHistory();
+showCurrentPage();
 
 async function searchMovies() {
  const query = $("query").value.trim();
@@ -363,6 +386,10 @@ async function recommendMovie(id,title){try{$("resultTitle").textContent='Phim t
 $("searchForm").addEventListener("submit", event => {
  event.preventDefault();
  if (!$("query").value.trim()) return;
+ if (location.hash === "#history") {
+  location.hash = "#home";
+  showCurrentPage();
+ }
  $("search-panel").hidden = false;
  $("searchResults").textContent = "Đang tìm phim…";
  $("search-panel").scrollIntoView({block: "start"});
