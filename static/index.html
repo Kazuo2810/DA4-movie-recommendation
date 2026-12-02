@@ -145,7 +145,8 @@ footer a {color:var(--accent);}
   <button type="button" class="secondary" id="catalogNext">Trang sau</button>
  </div>
 </section>
-<section class="results" id="recommendationPage"><div class="results-head"><h2 id="resultTitle">Phim phổ biến</h2><button class="secondary" onclick="loadPopular()">Xem phim phổ biến</button></div><div class="cards" id="results"><div class="empty">Đang tải dữ liệu...</div></div></section>
+<section class="results" id="homePopular"><div class="results-head"><h2>Phim phổ biến</h2></div><div class="cards" id="popularResults">Đang tải phim…</div></section>
+<section class="results" id="recommendationPage"><div class="results-head"><h2 id="resultTitle">Kết quả gợi ý</h2><button class="secondary" onclick="openPage(\x22home\x22)">Xem phim phổ biến</button></div><div class="cards" id="results"><div class="empty">Chọn phim hoặc hồ sơ mẫu để nhận gợi ý.</div></div></section>
 </main>
 <main id="history" hidden>
  <p class="history-notice"><strong>Lưu ý.</strong> Lịch sử tìm phim và mở gợi ý được lưu trên trình duyệt này. Nếu bạn xóa dữ liệu trang web, lịch sử sẽ mất.</p>
@@ -368,7 +369,7 @@ showAccount();
 restoreAccount();
 
 async function loadStats(){const s=await api("/api/stats");$("stats").innerHTML=[["movies","Phim"],["users","Người dùng"],["ratings","Lượt đánh giá"],["mean_rating","Điểm trung bình"]].map(([k,l])=>'<div class="stat"><b>'+Number(s[k]).toLocaleString("vi-VN")+'</b><span>'+l+'</span></div>').join("")}
-async function loadPopular(){ $("resultTitle").textContent="Phim phổ biến";render((await api("/api/popular")).items)}
+async function loadPopular(){render((await api("/api/popular")).items,"popularResults")}
 async function recommendUser(){openPage("recommendations");try{$("resultTitle").textContent="Gợi ý cho người dùng "+$("userId").value;render((await api("/api/recommend/user/"+encodeURIComponent($("userId").value))).items)}catch(e){$("results").textContent=e.message}}
 const historyKey = "da4.activityHistory";
 let activityHistory = [];
@@ -444,7 +445,8 @@ function showCurrentPage() {
  $("search-panel").hidden = page !== "search";
  $("favorites").hidden = page !== "favorites";
  $("discover").hidden = !Object.hasOwn(catalogRoutes, page);
- $("recommendationPage").hidden = !["home","recommendations"].includes(page);
+ $("homePopular").hidden = page !== "home";
+ $("recommendationPage").hidden = page !== "recommendations";
  document.querySelectorAll(".catalog-nav a, .site-actions a").forEach(link => {
   if (link.hash === "#" + page) link.setAttribute("aria-current", "page");
   else link.removeAttribute("aria-current");
@@ -479,7 +481,7 @@ $("searchForm").addEventListener("submit", event => {
  $("searchResults").textContent = "Đang tìm phim…";
  searchMovies();
 });
-Promise.all([loadStats(),loadPopular()]).catch(e=>{$("results").textContent=e.message});
+Promise.all([loadStats(),loadPopular()]).catch(e=>{$("popularResults").textContent=e.message});
 
 let catalogPage = 1;
 let catalogRequest = 0;
