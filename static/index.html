@@ -70,6 +70,18 @@ a:focus-visible, summary:focus-visible {outline:2px solid var(--accent);outline-
 .catalog-controls select {background:#1b1c22;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:9px;font:inherit;}
 .catalog-pages {display:flex;align-items:center;gap:10px;margin-top:12px;}
 .catalog-pages button:disabled {opacity:.5;cursor:default;}
+.catalog-nav {max-width:1140px;margin:auto;display:flex;gap:3px;overflow-x:auto;border-top:1px solid var(--line);scrollbar-width:thin;}
+.catalog-nav a {display:block;white-space:nowrap;padding:12px;color:var(--text);text-decoration:none;border-bottom:2px solid transparent;font-weight:650;}
+.catalog-nav a:hover,.catalog-nav a:focus-visible {background:var(--panel);border-bottom-color:var(--accent);}
+.movie {overflow:hidden;}
+.movie-poster {margin:0 0 12px;aspect-ratio:2/3;overflow:hidden;background:#2b2c37;position:relative;border-radius:8px;}
+.movie-poster span {position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:12px;color:var(--muted);}
+.movie-poster img {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;}
+.movie .rating {margin-bottom:8px;}
+.movie button {margin:0 5px 5px 0;padding:8px 10px;}
+footer a {color:var(--accent);}
+@media(min-width:900px) {.cards {grid-template-columns:repeat(4,minmax(0,1fr));}}
+@media(max-width:430px) {.cards {grid-template-columns:repeat(2,minmax(0,1fr));}.movie {padding:9px;}.movie button {font-size:12px;padding:6px;}}
 </style>
 </head>
 <body>
@@ -93,6 +105,15 @@ a:focus-visible, summary:focus-visible {outline:2px solid var(--accent);outline-
 <p id="accountStatus" role="status"></p></section></details>
   </nav>
  </div>
+ <nav class="catalog-nav" aria-label="Danh mục phim">
+  <a href="#home">Trang chủ</a>
+  <a href="#discover" id="genreShortcut">Thể loại</a>
+  <a href="#discover" data-catalog="browse">Khám phá phim</a>
+  <a href="#discover" data-catalog="newest">Phim mới trong bộ dữ liệu</a>
+  <a href="#discover" data-catalog="top">Top 10</a>
+  <a href="#discover" data-catalog="rated">Đánh giá cao</a>
+  <a href="#discover" data-catalog="random">Ngẫu nhiên</a>
+ </nav>
 </header>
 <div class="intro" id="home"><div class="eyebrow">Data Science Project · DA4</div><h1>Gợi ý phim CineMatch</h1><div class="sub">Khám phá phim phù hợp bằng cách kết hợp Collaborative Filtering và Content-Based Filtering trên bộ dữ liệu MovieLens.</div></div>
 <main id="browsePage">
@@ -135,7 +156,7 @@ a:focus-visible, summary:focus-visible {outline:2px solid var(--accent);outline-
  </section>
  <section id="historyItems" class="panel" aria-label="Hoạt động gần đây"></section>
 </main>
-<footer>MovieLens latest-small · GroupLens Research, University of Minnesota · Kết quả gợi ý mang tính tham khảo.</footer>
+<footer>MovieLens latest-small · GroupLens Research, University of Minnesota · Kết quả gợi ý mang tính tham khảo. Poster từ <a href="https://www.themoviedb.org/">TMDB</a>. CineMatch sử dụng dữ liệu TMDB và không được TMDB xác nhận.</footer>
 <script>
 const $=id=>document.getElementById(id);
 async function api(path, method = "GET", body) {
@@ -163,6 +184,29 @@ try {
    typeof movie.title === "string").slice(0, 5);
  }
 } catch {}
+
+const posterCatalog = api("/static/posters.json?v=1").catch(() => ({}));
+
+function moviePoster(movie) {
+ const poster = document.createElement("div");
+ poster.className = "movie-poster";
+ const fallback = document.createElement("span");
+ fallback.textContent = "Chưa có poster";
+ poster.append(fallback);
+ posterCatalog.then(paths => {
+  const path = paths[movie.movieId];
+  if (typeof path !== "string" || !/^\/[A-Za-z0-9_-]+\.(jpg|png|webp)$/.test(path)) return;
+  const image = document.createElement("img");
+  image.alt = "Poster " + movie.title;
+  image.loading = "lazy";
+  image.decoding = "async";
+  image.onload = () => { fallback.hidden = true; };
+  image.onerror = () => { image.remove(); fallback.hidden = false; };
+  image.src = "https://image.tmdb.org/t/p/w342" + path;
+  poster.append(image);
+ });
+ return poster;
+}
 
 function render(items, target = "results") {
  const root = $(target);
@@ -195,7 +239,7 @@ function render(items, target = "results") {
   favorite.className = "secondary";
   favorite.textContent = "Lưu yêu thích";
   favorite.onclick = () => updateFavorite(movie, true);
-  card.append(title, genres, rating, similar, favorite);
+  card.append(moviePoster(movie), title, genres, rating, similar, favorite);
   root.append(card);
  }
 }
@@ -460,5 +504,23 @@ $("catalogRandom").onclick = () => loadCatalog(1, "random");
 $("catalogPrev").onclick = () => loadCatalog(catalogPage - 1);
 $("catalogNext").onclick = () => loadCatalog(catalogPage + 1);
 loadCatalog();
+$("genreShortcut").onclick = () => {
+ if (location.hash === "#history") {
+  location.hash = "#discover";
+  showCurrentPage();
+ }
+ $("catalogGenre").focus();
+};
+document.querySelectorAll("[data-catalog]").forEach(link => {
+ link.onclick = () => {
+  const mode = link.dataset.catalog;
+  if (["browse", "newest", "rated"].includes(mode)) {
+   $("catalogOrder").value = mode === "browse" ? "popular" : mode;
+   loadCatalog();
+  } else {
+   loadCatalog(1, mode);
+  }
+ };
+});
 </script>
 </body></html>
