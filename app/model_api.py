@@ -9,6 +9,42 @@ from .recommender import MovieRecommender
 router = APIRouter()
 
 
+@router.get("/api/stats")
+def stats():
+    return get_model().stats()
+
+
+@router.get("/api/popular")
+def popular(limit: int = Query(12, ge=1, le=50)):
+    return {"items": get_model().popular(limit)}
+
+
+@router.get("/api/search")
+def search(q: str = Query(..., min_length=1, max_length=200), limit: int = Query(12, ge=1, le=50)):
+    return {"items": get_model().search(q, limit)}
+
+
+@router.get("/api/catalog/options")
+def catalog_options():
+    return get_model().catalog_options()
+
+
+@router.get("/api/catalog")
+def catalog(genre: str = Query("", max_length=40),
+            decade: int | None = Query(None, ge=1870, le=2100, multiple_of=10),
+            order: str = Query("popular", pattern="^(popular|rated|newest|random)$"),
+            page: int = Query(1, ge=1, le=1000), limit: int = Query(12, ge=1, le=24)):
+    return get_model().discover(genre, decade, order, page, limit)
+
+
+@router.get("/api/movies/{movie_id}")
+def movie_details(movie_id: int):
+    model = get_model()
+    if movie_id not in model.movie_to_idx:
+        raise HTTPException(404, "Không tìm thấy phim.")
+    return model.movie_details(movie_id)
+
+
 @lru_cache(maxsize=1)
 def get_model():
     return MovieRecommender()
