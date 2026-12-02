@@ -1,0 +1,38 @@
+{
+  "url": "https://da4-movie-recommendation.onrender.com/api/recommend/movie/1?limit=10",
+  "method": "GET",
+  "n": 10,
+  "concurrency": 1,
+  "status_codes": [
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200
+  ],
+  "first_ms": 4352.65,
+  "warm_mean_ms": 354.03,
+  "mean_ms": 753.89,
+  "p50_ms": 365.93,
+  "p95_ms": 2591.84,
+  "p99_ms": 4000.49,
+  "throughput_rps": 1.326,
+  "error_rate": 0.0,
+  "samples_ms": [
+    4352.65,
+    325.31,
+    432.65,
+    439.73,
+    310.19,
+    406.55,
+    267.78,
+    323.04,
+    267.89,
+    413.16
+  ]
+}
