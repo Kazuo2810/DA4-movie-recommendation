@@ -22,6 +22,7 @@ app = FastAPI(
 )
 
 app.include_router(auth.router)
+app.include_router(auth.oauth_router)
 MODEL_API_URL = os.getenv("DA4_MODEL_API_URL", "").rstrip("/")
 
 async def model_request(path, *, method="GET", params=None, payload=None):

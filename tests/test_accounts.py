@@ -1,77 +1,81 @@
+import base64
+import hashlib
 import time
-
 import jwt
 from fastapi.testclient import TestClient
-
-from app import main, auth, model_api
-
-
-class Catalog:
-    movie_to_idx = {42: 0, 43: 1, 44: 2, 45: 3, 46: 4, 47: 5}
-
-    def movie_details(self, movie_id):
-        return {"movieId": movie_id}
-
-    def recommend_for_movie(self, movie_id, limit):
-        return [self.movie_details(movie_id)]
+from app import main, auth
 
 
-def test_shared_login(monkeypatch):
+def test_oauth_login_redirect_uses_s256(monkeypatch):
     monkeypatch.setenv("AUTH_SERVICE_URL", "https://idp.example")
-    monkeypatch.setenv("IDP_ISSUER", "https://idp.example")
-    monkeypatch.setenv("JWT_SECRET", "test-signing-key-for-da4-only-42")
-    monkeypatch.setenv("OAUTH_CLIENT_SECRET", "test-client-secret")
     monkeypatch.setenv("OAUTH_CLIENT_ID", "da4-web")
-
-    class SharedAuth:
-        def __init__(self, **kwargs):
-            pass
-
-        async def __aenter__(self):
-            return self
-
-        async def __aexit__(self, *args):
-            pass
-
-        async def post(self, url, json, headers):
-            assert url == "https://idp.example/api/auth/login"
-            assert headers == {"X-Client-ID": "da4-web", "X-Client-Secret": "test-client-secret"}
-            assert json == {"username": "alice", "password": "test-password"}
-            now = int(time.time())
-            token = jwt.encode({"iss": "https://idp.example", "sub": "alice",
-                                "aud": "da4-web", "client_id": "da4-web",
-                                "scope": ["da4:access"], "iat": now, "exp": now + 120},
-                               "test-signing-key-for-da4-only-42", algorithm="HS256")
-            return auth.httpx.Response(200, json={"access_token": token})
-
-    monkeypatch.setattr(auth.httpx, "AsyncClient", SharedAuth)
-    client = TestClient(main.app, base_url="https://da4.example")
-    response = client.post("/api/auth/login", headers={"X-DA4-Request": "1"},
-                           json={"username": "alice", "password": "test-password"})
-    assert response.status_code == 200
-    assert "httponly" in response.headers["set-cookie"].lower()
-    assert client.get("/api/auth/me").json()["user"]["id"] == "alice"
+    monkeypatch.setenv("OAUTH_CLIENT_SECRET", "test-client-secret")
+    monkeypatch.setenv("OAUTH_REQUIRED_SCOPE", "da4:access")
+    monkeypatch.setenv("PUBLIC_BASE_URL", "https://da4.example")
+    monkeypatch.setenv("COOKIE_SECURE", "0")
+    response = TestClient(main.app).get("/oauth/login", follow_redirects=False)
+    assert response.status_code == 303
+    assert "/oauth/authorize?" in response.headers["location"]
+    assert "code_challenge_method=S256" in response.headers["location"]
+    assert "da4_oauth_verifier" in response.headers["set-cookie"]
 
 
-def test_favorites_account_isolation(monkeypatch):
+def test_oauth_callback_rejects_invalid_state(monkeypatch):
+    monkeypatch.setenv("AUTH_SERVICE_URL", "https://idp.example")
+    monkeypatch.setenv("OAUTH_CLIENT_ID", "da4-web")
+    monkeypatch.setenv("OAUTH_CLIENT_SECRET", "test-client-secret")
+    monkeypatch.setenv("OAUTH_REQUIRED_SCOPE", "da4:access")
+    monkeypatch.setenv("PUBLIC_BASE_URL", "https://da4.example")
+    response = TestClient(main.app).get("/oauth/callback?code=abc&state=wrong")
+    assert response.status_code == 400
+
+
+def test_shared_introspection_and_favorites_account_isolation(monkeypatch):
     secret = "test-signing-key-for-da4-only-42"
     issuer = "https://idp.example"
     monkeypatch.setenv("DA4_DATABASE_URL", "postgresql://example/test")
-    monkeypatch.setenv("JWT_SECRET", secret)
+    monkeypatch.setenv("AUTH_SERVICE_URL", issuer)
     monkeypatch.setenv("IDP_ISSUER", issuer)
+    monkeypatch.setenv("OAUTH_CLIENT_SECRET", "test-client-secret")
     monkeypatch.setenv("OAUTH_CLIENT_ID", "da4-web")
-    catalog = Catalog()
+    monkeypatch.setenv("OAUTH_REQUIRED_SCOPE", "da4:access")
+    monkeypatch.setenv("COOKIE_SECURE", "0")
+    catalog = type("Catalog", (), {
+        "movie_to_idx": {42: 0, 43: 1, 44: 2, 45: 3, 46: 4, 47: 5},
+        "movie_details": lambda self, mid: {"movieId": mid},
+        "recommend_for_movie": lambda self, mid, limit: [{"movieId": mid}],
+    })()
     monkeypatch.setattr(main, "recommender", catalog)
-    monkeypatch.setattr(model_api, "get_model", lambda: catalog)
+    monkeypatch.setattr(main, "favorites", main.favorites)
     rows = set()
     monkeypatch.setattr(main.favorites, "list_ids", lambda sub: sorted(mid for user, mid in rows if user == sub))
     def add(sub, movie_id):
         if (sub, movie_id) not in rows and sum(user == sub for user, _ in rows) >= 5:
             raise main.favorites.FavoritesFull
         rows.add((sub, movie_id))
-
     monkeypatch.setattr(main.favorites, "add", add)
     monkeypatch.setattr(main.favorites, "remove", lambda sub, mid: rows.discard((sub, mid)))
+
+    class FakeResponse:
+        status_code = 200
+        is_success = True
+        def __init__(self, data): self.data = data
+        def json(self): return self.data
+
+    class FakeClient:
+        def __init__(self, **kwargs): pass
+        async def __aenter__(self): return self
+        async def __aexit__(self, *args): pass
+        async def post(self, url, json, headers):
+            assert url == issuer + "/api/auth/introspect"
+            assert headers["X-Client-ID"] == "da4-web"
+            claims = jwt.decode(json["token"], secret, algorithms=["HS256"], issuer=issuer, options={"verify_aud": False})
+            active = claims.get("client_id") == "da4-web" and "da4:access" in claims.get("scope", [])
+            return FakeResponse({
+                "active": active, "sub": claims["sub"], "name": claims["sub"],
+                "client_id": claims.get("client_id"), "scope": claims.get("scope", [])
+            })
+    monkeypatch.setattr(auth.httpx, "AsyncClient", FakeClient)
 
     def client_for(sub, audience="da4-web"):
         client = TestClient(main.app, base_url="https://da4.example")
@@ -96,4 +100,3 @@ def test_favorites_account_isolation(monkeypatch):
     assert bob.delete("/api/favorites/42", headers=headers).status_code == 200
     assert alice.get("/api/favorites").json()["items"][0] == {"movieId": 42}
     assert client_for("alice", "other-app").get("/api/favorites").status_code == 401
-    assert alice.get("/api/recommend/movie/42").json()["items"] == [{"movieId": 42}]

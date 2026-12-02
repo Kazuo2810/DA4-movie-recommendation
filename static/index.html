@@ -100,11 +100,7 @@ footer a {color:var(--accent);}
    <a href="#history" class="site-action" id="historyLink">↶ Lịch sử</a>
    <a href="#favorites" class="site-action" title="Phim đã lưu">♡ Theo dõi</a>
    <details id="accountMenu"><summary class="site-action" id="accountMenuLabel">Đăng nhập</summary><section class="panel account-popover"><h2>Tài khoản DA4</h2>
-<form id="loginForm" class="controls">
-<input name="username" aria-label="Tên đăng nhập" placeholder="Tên đăng nhập" autocomplete="username" required>
-<input name="password" type="password" aria-label="Mật khẩu" placeholder="Mật khẩu" autocomplete="current-password" required>
-<button>Đăng nhập</button>
-</form>
+<a id="loginForm" class="site-action" href="/oauth/login">Đăng nhập bằng Shared Auth</a>
 <button id="logoutButton" type="button" class="secondary" hidden>Đăng xuất</button>
 <p id="accountStatus" role="status"></p></section></details>
   </nav>
@@ -326,42 +322,8 @@ async function restoreAccount() {
  }
 }
 
-$("loginForm").onsubmit = async event => {
- event.preventDefault();
- if (changing) return;
- changing = true;
- const form = event.currentTarget;
- try {
-  const values = new FormData(form);
-  account = (await api("/api/auth/login", "POST", Object.fromEntries(values))).user;
-  showAccount();
-  await loadAccountFavorites();
- } catch (error) {
-  $("accountStatus").textContent = error.message;
- } finally {
-  form.elements.password.value = "";
-  changing = false;
-  showFavorites();
- }
-};
-
-$("logoutButton").onclick = async () => {
- if (changing) return;
- changing = true;
- try {
-  await api("/api/auth/logout", "POST");
-  account = null;
-  accountFavorites = [];
-  showAccount();
-  $("resultTitle").textContent = "Kết quả gợi ý";
-  $("results").textContent = "Chọn phim hoặc hồ sơ mẫu để nhận gợi ý.";
-  openPage("home");
-  await loadPopular();
- } catch (error) {
-  $("accountStatus").textContent = error.message;
- } finally {
-  changing = false;
- }
+$("logoutButton").onclick = () => {
+ window.location.assign("/oauth/logout");
 };
 
 $("suggestFavorites").onclick = async () => {
