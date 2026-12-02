@@ -81,6 +81,22 @@ def search(q: str = Query(..., min_length=1), limit: int = Query(12, ge=1, le=50
     return {"items": recommender.search(q, limit)}
 
 
+@app.get("/api/catalog/options")
+def catalog_options():
+    return recommender.catalog_options()
+
+
+@app.get("/api/catalog")
+def discover_catalog(
+    genre: str = Query("", max_length=40),
+    decade: int | None = Query(None, ge=1870, le=2100, multiple_of=10),
+    order: str = Query("popular", pattern="^(popular|rated|newest|random)$"),
+    page: int = Query(1, ge=1, le=1000),
+    limit: int = Query(12, ge=1, le=24),
+):
+    return recommender.discover(genre, decade, order, page, limit)
+
+
 def favorites_enabled():
     if not os.getenv("DA4_DATABASE_URL", "").strip():
         raise HTTPException(503, "DA4 chưa được cấu hình PostgreSQL.")

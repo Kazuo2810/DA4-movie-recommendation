@@ -65,6 +65,11 @@ a:focus-visible, summary:focus-visible {outline:2px solid var(--accent);outline-
  .site-actions {grid-column:1/-1;grid-row:2;justify-content:flex-end;}
  .site-search {grid-row:3;}
 }
+.catalog-controls {display:flex;flex-wrap:wrap;gap:9px;align-items:end;margin-bottom:14px;}
+.catalog-controls label {display:grid;gap:4px;font-size:13px;color:var(--muted);}
+.catalog-controls select {background:#1b1c22;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:9px;font:inherit;}
+.catalog-pages {display:flex;align-items:center;gap:10px;margin-top:12px;}
+.catalog-pages button:disabled {opacity:.5;cursor:default;}
 </style>
 </head>
 <body>
@@ -100,6 +105,23 @@ a:focus-visible, summary:focus-visible {outline:2px solid var(--accent);outline-
 </section>
 
 <section class="panel" id="favorites"><h2>Gợi ý cho tôi</h2><p class="muted" id="favoriteMode"></p><div id="favoriteMovies"></div><button id="suggestFavorites" class="secondary" type="button">Xem gợi ý từ phim yêu thích</button><p id="favoriteStatus" role="status"></p></section>
+<section id="discover" class="panel" style="margin-top:18px">
+ <h2>Khám phá phim</h2>
+ <form class="catalog-controls" id="catalogFilters">
+  <label>Thể loại<select id="catalogGenre"><option value="">Tất cả</option></select></label>
+  <label>Thập niên<select id="catalogDecade"><option value="">Tất cả</option></select></label>
+  <label>Sắp xếp<select id="catalogOrder"><option value="popular">Phổ biến</option><option value="rated">Đánh giá cao</option><option value="newest">Năm phát hành mới nhất</option></select></label>
+  <button type="submit">Lọc phim</button>
+  <button type="button" class="secondary" id="catalogTop">Top 10</button>
+  <button type="button" class="secondary" id="catalogRandom">Chọn ngẫu nhiên</button>
+ </form>
+ <p id="catalogStatus" class="muted" role="status"></p>
+ <div id="catalogResults" class="cards"></div>
+ <div class="catalog-pages" id="catalogPages" hidden>
+  <button type="button" class="secondary" id="catalogPrev">Trang trước</button><span id="catalogPage"></span>
+  <button type="button" class="secondary" id="catalogNext">Trang sau</button>
+ </div>
+</section>
 <section class="results"><div class="results-head"><h2 id="resultTitle">Phim phổ biến</h2><button class="secondary" onclick="loadPopular()">Xem phim phổ biến</button></div><div class="cards" id="results"><div class="empty">Đang tải dữ liệu...</div></div></section>
 </main>
 <main id="history" hidden>
@@ -396,5 +418,47 @@ $("searchForm").addEventListener("submit", event => {
  searchMovies();
 });
 Promise.all([loadStats(),loadPopular()]).catch(e=>{$("results").textContent=e.message});
+
+let catalogPage = 1;
+let catalogRequest = 0;
+const catalogLimit = 12;
+async function loadCatalog(page = 1, mode = "browse") {
+ const request = ++catalogRequest;
+ const order = mode === "random" ? "random" : mode === "top" ? "rated" : $("catalogOrder").value;
+ const limit = mode === "top" ? 10 : catalogLimit;
+ const query = new URLSearchParams({genre:$("catalogGenre").value, order, page, limit});
+ if ($("catalogDecade").value) query.set("decade", $("catalogDecade").value);
+ $("catalogStatus").textContent = "Đang tải phim…";
+ $("catalogPages").hidden = true;
+ try {
+  const {items, total} = await api("/api/catalog?" + query);
+  if (request !== catalogRequest) return;
+  catalogPage = page;
+  render(items, "catalogResults");
+  const label = mode === "top" ? "Top 10 · Từ 20 lượt đánh giá" : mode === "random" ? "Phim ngẫu nhiên" :
+   order === "rated" ? total + " phim · Từ 20 lượt đánh giá" : total + " phim";
+  $("catalogStatus").textContent = items.length ? label : "Không có phim phù hợp.";
+  const pages = Math.ceil(total / limit);
+  $("catalogPages").hidden = mode !== "browse" || pages <= 1;
+  $("catalogPage").textContent = page + " / " + pages;
+  $("catalogPrev").disabled = page <= 1;
+  $("catalogNext").disabled = page >= pages;
+ } catch (error) {
+  if (request !== catalogRequest) return;
+  $("catalogStatus").textContent = error.message;
+ }
+}
+for (let decade = 2020; decade >= 1890; decade -= 10) {
+ $("catalogDecade").add(new Option(decade + "–" + (decade + 9), decade));
+}
+api("/api/catalog/options").then(({genres}) => {
+ for (const genre of genres) $("catalogGenre").add(new Option(genre, genre));
+}).catch(() => {});
+$("catalogFilters").onsubmit = event => { event.preventDefault(); loadCatalog(); };
+$("catalogTop").onclick = () => loadCatalog(1, "top");
+$("catalogRandom").onclick = () => loadCatalog(1, "random");
+$("catalogPrev").onclick = () => loadCatalog(catalogPage - 1);
+$("catalogNext").onclick = () => loadCatalog(catalogPage + 1);
+loadCatalog();
 </script>
 </body></html>

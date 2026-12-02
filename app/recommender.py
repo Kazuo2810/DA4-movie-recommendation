@@ -27,6 +27,34 @@ class MovieRecommender:
         self.popularity = data["popularity"]
         self.mean_rating = data["mean_rating"]
 
+    def catalog_options(self):
+        genres = {genre for value in self.movies["genres"] for genre in value.split("|")}
+        return {"genres": sorted(genres - {"(no genres listed)"})}
+
+    def discover(self, genre, decade, order, page, limit):
+        movies = self.movies
+        if genre:
+            movies = movies[movies["genres"].str.split("|").map(lambda values: genre in values)]
+        years = pd.to_numeric(movies["title"].str.extract(r"\((\d{4})\)\s*$")[0])
+        if decade is not None:
+            mask = years.between(decade, decade + 9)
+            movies, years = movies[mask], years[mask]
+        if order == "random":
+            rows = movies.sample(n=min(1, len(movies)))
+        elif order == "newest":
+            rows = movies.assign(release_year=years).sort_values(
+                ["release_year", "rating_count", "movieId"], ascending=[False, False, True])
+        elif order == "rated":
+            rows = movies[movies["rating_count"] >= 20].sort_values(
+                ["average_rating", "rating_count", "movieId"], ascending=[False, False, True])
+        else:
+            rows = movies.sort_values(
+                ["rating_count", "average_rating", "movieId"], ascending=[False, False, True])
+        offset = (page - 1) * limit
+        return {"total": len(rows), "items": [
+            self._movie_payload(row) for _, row in rows.iloc[offset:offset + limit].iterrows()
+        ]}
+
     def movie_details(self, movie_id: int):
         return self._movie_payload(self.movies.iloc[self.movie_to_idx[movie_id]])
 
