@@ -8,7 +8,8 @@ from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 
-from .model_api import get_model, router as model_router
+from .model_api import get_model
+from . import model_api
 from . import auth, favorites
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -23,24 +24,66 @@ app = FastAPI(
 app.include_router(auth.router)
 MODEL_API_URL = os.getenv("DA4_MODEL_API_URL", "").rstrip("/")
 
-if MODEL_API_URL:
-    @app.get("/api/recommend/user/{user_id:int}")
-    @app.get("/api/recommend/movie/{movie_id:int}")
-    @app.post("/api/recommend/favorites")
-    async def forward_recommendation(request: Request):
+async def model_request(path, *, method="GET", params=None, payload=None):
+    """No local fallback in remote mode; preserve client errors, sanitize upstream failures."""
+    try:
+        async with httpx.AsyncClient(timeout=httpx.Timeout(55, connect=5)) as client:
+            result = await client.request(method, MODEL_API_URL + path, params=params, json=payload)
+    except httpx.TimeoutException as exc:
+        raise HTTPException(504, "API mô hình phản hồi quá thời gian.") from exc
+    except httpx.RequestError as exc:
+        raise HTTPException(503, "API mô hình chưa phản hồi.") from exc
+    if result.status_code >= 500:
+        raise HTTPException(502, "API mô hình đang gặp lỗi.")
+    if not 200 <= result.status_code < 300:
+        raise HTTPException(result.status_code if 400 <= result.status_code < 500 else 502,
+                            "API mô hình từ chối yêu cầu.")
+    try:
+        data = result.json()
+        if not isinstance(data, dict):
+            raise ValueError("Expected a JSON object")
+        if path in {"/api/popular", "/api/search", "/api/catalog"} or path.startswith("/api/recommend/"):
+            if not isinstance(data.get("items"), list):
+                raise ValueError("Expected items array")
+        return data
+    except ValueError as exc:
+        raise HTTPException(502, "API mô hình trả về dữ liệu không hợp lệ.") from exc
+
+
+@app.get("/api/recommend/user/{user_id:int}")
+@app.get("/api/recommend/movie/{movie_id:int}")
+@app.post("/api/recommend/favorites")
+async def forward_recommendation(request: Request):
+    if MODEL_API_URL:
         try:
-            async with httpx.AsyncClient(timeout=55) as client:
-                result = await client.request(
-                    request.method, MODEL_API_URL + request.url.path,
-                    params=request.query_params, content=await request.body(),
-                    headers={"Content-Type": "application/json"},
-                )
-        except httpx.RequestError as exc:
-            raise HTTPException(503, "API gợi ý chưa phản hồi.") from exc
-        return Response(content=result.content, status_code=result.status_code,
-                        media_type="application/json")
-else:
-    app.include_router(model_router)
+            payload = await request.json() if request.method == "POST" else None
+        except ValueError as exc:
+            raise HTTPException(422, "Dữ liệu JSON không hợp lệ.") from exc
+        return await model_request(request.url.path, method=request.method,
+                                   params=request.query_params, payload=payload)
+    # Route validation and inference stay shared with the standalone API.
+    if request.method == "POST":
+        try:
+            seeds = model_api.FavoriteSeeds.model_validate(await request.json())
+        except (ValueError, TypeError) as exc:
+            raise HTTPException(422, "Danh sách phim không hợp lệ.") from exc
+        return model_api.recommend_favorites(seeds, limit=_limit(request, 12, 30))
+    limit = _limit(request, 10, 30)
+    if "user_id" in request.path_params:
+        return model_api.recommend_user(request.path_params["user_id"], limit)
+    return model_api.recommend_movie(request.path_params["movie_id"], limit)
+
+
+def _limit(request, default, maximum):
+    try:
+        value = int(request.query_params.get("limit", default))
+    except ValueError as exc:
+        raise HTTPException(422, "limit không hợp lệ.") from exc
+    if not 1 <= value <= maximum:
+        raise HTTPException(422, "limit ngoài phạm vi cho phép.")
+    return value
+
+
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
 recommender = None
 
@@ -48,7 +91,7 @@ recommender = None
 @app.on_event("startup")
 def load_model():
     global recommender
-    recommender = get_model()
+    recommender = None if MODEL_API_URL else get_model()
     favorites.initialize()
 
 
@@ -59,42 +102,51 @@ def dashboard():
 
 @app.get("/health")
 def health():
-    return {
-        "status": "ok" if recommender is not None else "model_not_loaded",
-        "service": "DA4 Movie Recommendation System",
-        "model_loaded": recommender is not None,
-    }
+    return {"status": "ok" if MODEL_API_URL or recommender is not None else "model_not_loaded",
+            "service": "DA4 Movie Recommendation System",
+            "mode": "remote" if MODEL_API_URL else "local",
+            "model_loaded": recommender is not None}
 
 
 @app.get("/api/stats")
-def stats():
-    return recommender.stats()
+async def stats():
+    return await model_request("/api/stats") if MODEL_API_URL else recommender.stats()
 
 
 @app.get("/api/popular")
-def popular(limit: int = Query(12, ge=1, le=50)):
-    return {"items": recommender.popular(limit)}
+async def popular(limit: int = Query(12, ge=1, le=50)):
+    return await model_request("/api/popular", params={"limit": limit}) if MODEL_API_URL else {"items": recommender.popular(limit)}
 
 
 @app.get("/api/search")
-def search(q: str = Query(..., min_length=1), limit: int = Query(12, ge=1, le=50)):
-    return {"items": recommender.search(q, limit)}
+async def search(q: str = Query(..., min_length=1, max_length=200), limit: int = Query(12, ge=1, le=50)):
+    return await model_request("/api/search", params={"q": q, "limit": limit}) if MODEL_API_URL else {"items": recommender.search(q, limit)}
 
 
 @app.get("/api/catalog/options")
-def catalog_options():
-    return recommender.catalog_options()
+async def catalog_options():
+    return await model_request("/api/catalog/options") if MODEL_API_URL else recommender.catalog_options()
 
 
 @app.get("/api/catalog")
-def discover_catalog(
-    genre: str = Query("", max_length=40),
+async def discover_catalog(genre: str = Query("", max_length=40),
     decade: int | None = Query(None, ge=1870, le=2100, multiple_of=10),
     order: str = Query("popular", pattern="^(popular|rated|newest|random)$"),
-    page: int = Query(1, ge=1, le=1000),
-    limit: int = Query(12, ge=1, le=24),
-):
+    page: int = Query(1, ge=1, le=1000), limit: int = Query(12, ge=1, le=24)):
+    if MODEL_API_URL:
+        params = {"genre": genre, "order": order, "page": page, "limit": limit}
+        if decade is not None:
+            params["decade"] = decade
+        return await model_request("/api/catalog", params=params)
     return recommender.discover(genre, decade, order, page, limit)
+
+
+async def movie_details(movie_id):
+    if MODEL_API_URL:
+        return await model_request(f"/api/movies/{movie_id}")
+    if movie_id not in recommender.movie_to_idx:
+        raise HTTPException(404, "Không tìm thấy phim.")
+    return recommender.movie_details(movie_id)
 
 
 def favorites_enabled():
@@ -103,16 +155,21 @@ def favorites_enabled():
 
 
 @app.get("/api/favorites", dependencies=[Depends(favorites_enabled)])
-def list_favorites(response: Response, user=Depends(auth.current_user)):
+async def list_favorites(response: Response, user=Depends(auth.current_user)):
     response.headers["Cache-Control"] = "private, no-store"
-    return {"items": [recommender.movie_details(movie_id) for movie_id in favorites.list_ids(user["id"])
-                      if movie_id in recommender.movie_to_idx]}
+    items = []
+    for movie_id in favorites.list_ids(user["id"]):
+        try:
+            items.append(await movie_details(movie_id))
+        except HTTPException as exc:
+            if exc.status_code != 404:
+                raise
+    return {"items": items}
 
 
 @app.put("/api/favorites/{movie_id}", dependencies=[Depends(auth.browser_write), Depends(favorites_enabled)])
-def add_favorite(movie_id: int, user=Depends(auth.current_user)):
-    if movie_id not in recommender.movie_to_idx:
-        raise HTTPException(404, "Không tìm thấy phim.")
+async def add_favorite(movie_id: int, user=Depends(auth.current_user)):
+    await movie_details(movie_id)
     try:
         favorites.add(user["id"], movie_id)
     except favorites.FavoritesFull as exc:

@@ -1,0 +1,82 @@
+import httpx
+import pytest
+from fastapi.testclient import TestClient
+from app import main, model_api
+
+
+@pytest.fixture
+def remote(monkeypatch):
+    monkeypatch.setattr(main, 'MODEL_API_URL', 'https://model.example')
+    monkeypatch.setattr(main.favorites, 'initialize', lambda: None)
+    def forbidden():
+        raise AssertionError('Remote web must not load artifacts')
+    monkeypatch.setattr(main, 'get_model', forbidden)
+    with TestClient(main.app) as client:
+        yield client
+
+
+def upstream(monkeypatch, response=None, error=None):
+    calls = []
+    class Client:
+        def __init__(self, **kwargs): pass
+        async def __aenter__(self): return self
+        async def __aexit__(self, *args): pass
+        async def request(self, method, url, **kwargs):
+            calls.append((method, url, kwargs))
+            if error: raise error
+            return response
+    monkeypatch.setattr(main.httpx, 'AsyncClient', Client)
+    return calls
+
+
+@pytest.mark.parametrize('path', ['/api/stats', '/api/popular', '/api/search?q=Toy',
+                                  '/api/catalog/options', '/api/catalog',
+                                  '/api/recommend/movie/42', '/api/recommend/user/1'])
+def test_all_model_reads_are_remote(remote, monkeypatch, path):
+    calls = upstream(monkeypatch, httpx.Response(200, json={'items': []}))
+    assert remote.get(path).status_code == 200
+    assert calls[0][1] == 'https://model.example' + path.split('?')[0]
+    assert remote.get('/health').json()['model_loaded'] is False
+
+
+@pytest.mark.parametrize('response,error,expected', [
+    (None, httpx.ReadTimeout('timeout'), 504),
+    (None, httpx.ConnectError('offline'), 503),
+    (httpx.Response(500, text='private traceback'), None, 502),
+    (httpx.Response(200, text='not JSON'), None, 502),
+    (httpx.Response(200, json={'items': 'bad'}), None, 502),
+    (httpx.Response(404, json={'detail': 'missing'}), None, 404),
+])
+def test_remote_failures_never_fall_back(remote, monkeypatch, response, error, expected):
+    upstream(monkeypatch, response, error)
+    result = remote.get('/api/recommend/movie/42')
+    assert result.status_code == expected
+    assert 'private traceback' not in result.text
+
+
+def test_remote_favorite_checks_catalog_before_write(remote, monkeypatch):
+    main.app.dependency_overrides[main.auth.current_user] = lambda: {'id': 'alice'}
+    main.app.dependency_overrides[main.favorites_enabled] = lambda: None
+    saved = []
+    monkeypatch.setattr(main.favorites, 'add', lambda uid, mid: saved.append((uid, mid)))
+    calls = upstream(monkeypatch, httpx.Response(200, json={'movieId': 42}))
+    try:
+        assert remote.put('/api/favorites/42', headers={'X-DA4-Request': '1'}).status_code == 200
+        assert saved == [('alice', 42)]
+        assert calls[0][1].endswith('/api/movies/42')
+    finally:
+        main.app.dependency_overrides.clear()
+
+
+def test_standalone_catalog_contract(monkeypatch):
+    class Catalog:
+        movie_to_idx = {42: 0}
+        def movie_details(self, mid): return {'movieId': mid}
+        def stats(self): return {'movies': 1}
+        def search(self, q, limit): return [{'movieId': 42}]
+    monkeypatch.setattr(model_api, 'get_model', lambda: Catalog())
+    with TestClient(model_api.app) as client:
+        assert client.get('/api/stats').json() == {'movies': 1}
+        assert client.get('/api/movies/42').json() == {'movieId': 42}
+        assert client.get('/api/movies/43').status_code == 404
+        assert client.get('/api/search?q=Toy').json()['items'] == [{'movieId': 42}]
