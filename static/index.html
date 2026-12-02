@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DA4 · Movie Recommender</title>
+<title>CineMatch · DA4</title>
 <style>
 :root{color-scheme:dark;--bg:#17181c;--panel:#222329;--line:#393b47;--text:#f7f7fa;--muted:#b6b8c4;--accent:#a3aaff;--accent2:#aab5ff}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 80% 0,#303249 0,transparent 34%),var(--bg);color:var(--text);font:15px/1.5 Inter,Segoe UI,Arial,sans-serif}
@@ -20,27 +20,66 @@ button:hover:not(:disabled) { background: #b7bdff; }
 button.secondary:hover:not(:disabled) { background: #42455c; }
 button:focus-visible, input:focus-visible { outline: 2px solid #a3aaff; outline-offset: 2px; }
 input::placeholder { color: #a9acbb; }
+
+.site-header {padding:0 20px;background:#1b1b1e;}
+.site-bar {max-width:1140px;margin:auto;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:24px;padding:13px 0;}
+.site-name {color:var(--text);text-decoration:none;font-size:25px;font-weight:800;letter-spacing:-.04em;white-space:nowrap;}
+.site-name small {color:var(--accent);font-size:12px;letter-spacing:.04em;}
+.site-search {display:flex;min-width:0;gap:6px;}
+.site-search input {width:100%;border-radius:99px;padding:9px 16px;}
+.site-search button {white-space:nowrap;padding:9px 12px;border-radius:99px;}
+.site-actions {display:flex;align-items:center;gap:7px;}
+.site-action {display:block;color:var(--text);text-decoration:none;white-space:nowrap;background:#2b2b31;border-radius:8px;padding:9px 12px;cursor:pointer;font-weight:650;font-size:13px;}
+.site-action:hover {background:#393941;}
+details {position:relative;}
+summary.site-action {list-style:none;}
+summary.site-action::-webkit-details-marker {display:none;}
+.account-popover {position:absolute;z-index:3;right:0;top:calc(100% + 8px);width:min(310px,calc(100vw - 34px));box-shadow:0 12px 30px #0007;}
+.account-popover .controls {flex-direction:column;}
+a:focus-visible, summary:focus-visible {outline:2px solid var(--accent);outline-offset:2px;}
+.intro {max-width:1180px;margin:0 auto;padding:30px 20px 4px;}
+.sample-panel {margin-top:18px;}
+#search-panel {margin-top:18px;}
+@media(max-width:700px) {
+ .site-bar {grid-template-columns:1fr auto;gap:10px;}
+ .site-search {grid-row:2;grid-column:1/-1;}
+ .site-actions {grid-column:2;grid-row:1;}
+ .site-name {font-size:21px;}
+}
 </style>
 </head>
 <body>
-<header><div class="eyebrow">Data Science Project · DA4</div><h1>Movie Recommendation System</h1><div class="sub">Khám phá phim phù hợp bằng cách kết hợp Collaborative Filtering và Content-Based Filtering trên bộ dữ liệu MovieLens.</div></header>
-<main>
-<section class="stats" id="stats">
-<div class="stat"><b>—</b><span>Phim</span></div><div class="stat"><b>—</b><span>Người dùng</span></div><div class="stat"><b>—</b><span>Lượt đánh giá</span></div><div class="stat"><b>—</b><span>Điểm trung bình</span></div>
-</section>
-<section class="grid">
-<div class="panel"><h2>Gợi ý theo hồ sơ mẫu MovieLens</h2><p class="muted">Nhập userId có trong MovieLens (1–610).</p><div class="controls"><input id="userId" type="number" min="1" max="610" value="1" placeholder="Ví dụ: 1"><button onclick="recommendUser()">Gợi ý phim</button></div></div>
-<div class="panel"><h2>Tìm phim tương tự</h2><p class="muted">Nhập tên phim để tìm và chọn phim muốn khám phá.</p><div class="controls"><input id="query" placeholder="Tên phim, ví dụ Toy Story"><button onclick="searchMovies()">Tìm phim</button></div><div id="searchResults"></div></div>
-</section>
-<section class="panel"><h2>Tài khoản DA4</h2>
+<header class="site-header">
+ <div class="site-bar">
+  <a href="#home" class="site-name">CineMatch <small>DA4</small></a>
+  <form class="site-search" id="searchForm" role="search">
+   <input id="query" type="search" aria-label="Tìm theo tên phim" placeholder="Nhập tên phim…" required>
+   <button type="submit">Tìm phim</button>
+  </form>
+  <nav class="site-actions" aria-label="Điều hướng DA4">
+   <a href="#favorites" class="site-action">♡ Yêu thích</a>
+   <details id="accountMenu"><summary class="site-action" id="accountMenuLabel">Đăng nhập</summary><section class="panel account-popover"><h2>Tài khoản DA4</h2>
 <form id="loginForm" class="controls">
 <input name="username" aria-label="Tên đăng nhập" placeholder="Tên đăng nhập" autocomplete="username" required>
 <input name="password" type="password" aria-label="Mật khẩu" placeholder="Mật khẩu" autocomplete="current-password" required>
 <button>Đăng nhập</button>
 </form>
 <button id="logoutButton" type="button" class="secondary" hidden>Đăng xuất</button>
-<p id="accountStatus" role="status"></p></section>
-<section class="panel"><h2>Gợi ý cho tôi</h2><p class="muted" id="favoriteMode"></p><div id="favoriteMovies"></div><button id="suggestFavorites" class="secondary" type="button">Xem gợi ý từ phim yêu thích</button><p id="favoriteStatus" role="status"></p></section>
+<p id="accountStatus" role="status"></p></section></details>
+  </nav>
+ </div>
+</header>
+<div class="intro" id="home"><div class="eyebrow">Data Science Project · DA4</div><h1>Gợi ý phim CineMatch</h1><div class="sub">Khám phá phim phù hợp bằng cách kết hợp Collaborative Filtering và Content-Based Filtering trên bộ dữ liệu MovieLens.</div></div>
+<main>
+<section class="stats" id="stats">
+<div class="stat"><b>—</b><span>Phim</span></div><div class="stat"><b>—</b><span>Người dùng</span></div><div class="stat"><b>—</b><span>Lượt đánh giá</span></div><div class="stat"><b>—</b><span>Điểm trung bình</span></div>
+</section>
+<section id="search-panel" class="panel" hidden><h2>Kết quả tìm phim</h2><div id="searchResults" class="cards"></div></section>
+<section class="panel sample-panel">
+<div><h2>Gợi ý theo hồ sơ mẫu MovieLens</h2><p class="muted">Nhập userId có trong MovieLens (1–610).</p><div class="controls"><input id="userId" type="number" min="1" max="610" value="1" placeholder="Ví dụ: 1"><button onclick="recommendUser()">Gợi ý phim</button></div></div>
+</section>
+
+<section class="panel" id="favorites"><h2>Gợi ý cho tôi</h2><p class="muted" id="favoriteMode"></p><div id="favoriteMovies"></div><button id="suggestFavorites" class="secondary" type="button">Xem gợi ý từ phim yêu thích</button><p id="favoriteStatus" role="status"></p></section>
 <section class="results"><div class="results-head"><h2 id="resultTitle">Phim phổ biến</h2><button class="secondary" onclick="loadPopular()">Xem phim phổ biến</button></div><div class="cards" id="results"><div class="empty">Đang tải dữ liệu...</div></div></section>
 </main>
 <footer>MovieLens latest-small · GroupLens Research, University of Minnesota · Kết quả gợi ý mang tính tham khảo.</footer>
@@ -153,6 +192,7 @@ async function updateFavorite(movie, save) {
 }
 
 function showAccount() {
+ $("accountMenuLabel").textContent = account ? "Tài khoản" : "Đăng nhập";
  $("loginForm").hidden = Boolean(account);
  $("logoutButton").hidden = !account;
  $("accountStatus").textContent = account ? "Đã đăng nhập: " + account.name : "";
@@ -232,7 +272,14 @@ async function loadPopular(){ $("resultTitle").textContent="Phim phổ biến";r
 async function recommendUser(){try{$("resultTitle").textContent="Gợi ý cho người dùng "+$("userId").value;render((await api("/api/recommend/user/"+encodeURIComponent($("userId").value))).items)}catch(e){$("results").textContent=e.message}}
 async function searchMovies(){try{const data=await api("/api/search?q="+encodeURIComponent($("query").value));render(data.items,"searchResults")}catch(e){$("searchResults").textContent=e.message}}
 async function recommendMovie(id,title){try{$("resultTitle").textContent='Phim tương tự: '+title;render((await api("/api/recommend/movie/"+id)).items)}catch(e){$("results").textContent=e.message}}
-$("query").addEventListener("keydown",e=>{if(e.key==="Enter")searchMovies()});
+$("searchForm").addEventListener("submit", event => {
+ event.preventDefault();
+ if (!$("query").value.trim()) return;
+ $("search-panel").hidden = false;
+ $("searchResults").textContent = "Đang tìm phim…";
+ $("search-panel").scrollIntoView({block: "start"});
+ searchMovies();
+});
 Promise.all([loadStats(),loadPopular()]).catch(e=>{$("results").textContent=e.message});
 </script>
 </body></html>
