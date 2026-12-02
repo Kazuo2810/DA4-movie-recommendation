@@ -340,6 +340,9 @@ $("logoutButton").onclick = async () => {
   account = null;
   accountFavorites = [];
   showAccount();
+  $("resultTitle").textContent = "Kết quả gợi ý";
+  $("results").textContent = "Chọn phim hoặc hồ sơ mẫu để nhận gợi ý.";
+  openPage("home");
   await loadPopular();
  } catch (error) {
   $("accountStatus").textContent = error.message;
