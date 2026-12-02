@@ -75,7 +75,10 @@ a:focus-visible, summary:focus-visible {outline:2px solid var(--accent);outline-
 .catalog-nav a:hover,.catalog-nav a:focus-visible {background:var(--panel);border-bottom-color:var(--accent);}
 .movie {overflow:hidden;}
 .movie-poster {margin:0 0 12px;aspect-ratio:2/3;overflow:hidden;background:#2b2c37;position:relative;border-radius:8px;}
-.movie-poster span {position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:12px;color:var(--muted);}
+.poster-fallback {position:absolute;inset:0;display:grid;align-content:end;gap:5px;padding:clamp(10px,2vw,20px);isolation:isolate;color:white;background:radial-gradient(circle at 78% 12%,var(--poster-color),transparent 64%),linear-gradient(151deg,#292a39,#11121b 75%);}
+.poster-fallback::before {content:"";position:absolute;z-index:-1;width:65%;aspect-ratio:1;left:18%;top:16%;border-radius:26%;transform:perspective(360px) rotateX(28deg) rotateY(-21deg) rotateZ(-13deg);background:linear-gradient(145deg,#ffffffaa,var(--poster-color) 44%,#10121c 88%);box-shadow:12px 20px 0 #10101899,0 22px 28px #070810bb,inset 0 0 0 1px #ffffff50;}
+.poster-fallback strong {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;font-size:clamp(12px,2vw,19px);line-height:1.2;overflow-wrap:anywhere;text-shadow:0 2px 6px #000;}
+.poster-fallback small {font-size:10px;color:#edf0fa;text-shadow:0 1px 4px #000;}
 .movie-poster img {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;}
 .movie .rating {margin-bottom:8px;}
 .movie button {margin:0 5px 5px 0;padding:8px 10px;}
@@ -193,8 +196,20 @@ const posterCatalog = api("/static/posters.json?v=1").catch(() => ({}));
 function moviePoster(movie) {
  const poster = document.createElement("div");
  poster.className = "movie-poster";
- const fallback = document.createElement("span");
- fallback.textContent = "Chưa có poster";
+ const fallback = document.createElement("div");
+ fallback.className = "poster-fallback";
+ fallback.setAttribute("aria-hidden", "true");
+ const palette = {Action:"#b23c56", Animation:"#634dc4", Comedy:"#a67124",
+  Drama:"#3c6c9d", Horror:"#812c48", Romance:"#a34978", "Sci-Fi":"#237b82",
+  Adventure:"#397f67", Documentary:"#626d9f"};
+ const genre = String(movie.genres || "").split("|")[0];
+ const accent = Object.hasOwn(palette, genre) ? palette[genre] : "#4b5990";
+ fallback.style.setProperty("--poster-color", accent);
+ const title = document.createElement("strong");
+ title.textContent = movie.title;
+ const label = document.createElement("small");
+ label.textContent = "Bìa minh họa · CineMatch";
+ fallback.append(title, label);
  poster.append(fallback);
  posterCatalog.then(paths => {
   const path = paths[movie.movieId];
