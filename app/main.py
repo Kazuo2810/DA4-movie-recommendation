@@ -25,10 +25,16 @@ app.include_router(auth.router)
 MODEL_API_URL = os.getenv("DA4_MODEL_API_URL", "").rstrip("/")
 
 async def model_request(path, *, method="GET", params=None, payload=None):
-    """No local fallback in remote mode; preserve client errors, sanitize upstream failures."""
+    """Authenticated server-to-server request; remote mode never falls back locally."""
+    model_api_token = os.getenv("DA4_MODEL_API_TOKEN", "").strip()
+    if not model_api_token:
+        raise HTTPException(503, "DA4 chưa cấu hình xác thực với Model API.")
     try:
         async with httpx.AsyncClient(timeout=httpx.Timeout(55, connect=5)) as client:
-            result = await client.request(method, MODEL_API_URL + path, params=params, json=payload)
+            result = await client.request(
+                method, MODEL_API_URL + path, params=params, json=payload,
+                headers={"X-Model-API-Key": model_api_token},
+            )
     except httpx.TimeoutException as exc:
         raise HTTPException(504, "API mô hình phản hồi quá thời gian.") from exc
     except httpx.RequestError as exc:

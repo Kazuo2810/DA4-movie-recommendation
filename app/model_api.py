@@ -1,12 +1,23 @@
 from contextlib import asynccontextmanager
 from functools import lru_cache
+import hmac
+import os
 
-from fastapi import APIRouter, FastAPI, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, FastAPI, Header, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 
 from .recommender import MovieRecommender
 
-router = APIRouter()
+
+def require_service_auth(x_model_api_key: str = Header(default="", alias="X-Model-API-Key")):
+    expected = os.getenv("MODEL_API_TOKEN", "").strip()
+    if not expected:
+        raise HTTPException(503, "Model API chưa được cấu hình service authentication.")
+    if not x_model_api_key or not hmac.compare_digest(x_model_api_key, expected):
+        raise HTTPException(401, "Model API service credential không hợp lệ.")
+
+
+router = APIRouter(dependencies=[Depends(require_service_auth)])
 
 
 @router.get("/api/stats")

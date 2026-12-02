@@ -7,6 +7,7 @@ from app import main, model_api
 @pytest.fixture
 def remote(monkeypatch):
     monkeypatch.setattr(main, 'MODEL_API_URL', 'https://model.example')
+    monkeypatch.setenv('DA4_MODEL_API_TOKEN', 'gateway-test-token')
     monkeypatch.setattr(main.favorites, 'initialize', lambda: None)
     def forbidden():
         raise AssertionError('Remote web must not load artifacts')
@@ -75,8 +76,12 @@ def test_standalone_catalog_contract(monkeypatch):
         def stats(self): return {'movies': 1}
         def search(self, q, limit): return [{'movieId': 42}]
     monkeypatch.setattr(model_api, 'get_model', lambda: Catalog())
+    monkeypatch.setenv('MODEL_API_TOKEN', 'model-test-token')
+    headers = {'X-Model-API-Key': 'model-test-token'}
     with TestClient(model_api.app) as client:
-        assert client.get('/api/stats').json() == {'movies': 1}
-        assert client.get('/api/movies/42').json() == {'movieId': 42}
-        assert client.get('/api/movies/43').status_code == 404
-        assert client.get('/api/search?q=Toy').json()['items'] == [{'movieId': 42}]
+        assert client.get('/health').status_code == 200
+        assert client.get('/api/stats').status_code == 401
+        assert client.get('/api/stats', headers=headers).json() == {'movies': 1}
+        assert client.get('/api/movies/42', headers=headers).json() == {'movieId': 42}
+        assert client.get('/api/movies/43', headers=headers).status_code == 404
+        assert client.get('/api/search?q=Toy', headers=headers).json()['items'] == [{'movieId': 42}]
