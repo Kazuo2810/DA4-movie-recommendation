@@ -56,10 +56,10 @@ def zipfile_is_valid(payload: bytes) -> bool:
     return payload[:4] == b"PK\x03\x04" or payload[:4] == b"PK\x05\x06"
 
 
-def main():
+def main(ratings_data=None, artifact_dir=ARTIFACT_DIR):
     download_dataset()
     folder = DATA_DIR / "ml-latest-small"
-    ratings = pd.read_csv(folder / "ratings.csv")
+    ratings = pd.read_csv(folder / "ratings.csv") if ratings_data is None else ratings_data
     movies = pd.read_csv(folder / "movies.csv")
     tags = pd.read_csv(folder / "tags.csv")
 
@@ -133,7 +133,7 @@ def main():
     content_features = vectorizer.fit_transform(content_text).tocsr()
 
     popularity = np.log1p(movies["rating_count"].to_numpy(dtype=np.float32))
-    ARTIFACT_DIR.mkdir(parents=True, exist_ok=True)
+    artifact_dir.mkdir(parents=True, exist_ok=True)
     artifact = {
         "movies": movies,
         "user_item": user_item,
@@ -146,7 +146,7 @@ def main():
         "mean_rating": float(ratings["rating"].mean()),
         "dataset": "MovieLens latest-small",
     }
-    target = ARTIFACT_DIR / "movie_recommender.joblib"
+    target = artifact_dir / "movie_recommender.joblib"
     joblib.dump(artifact, target, compress=3)
 
     summary = {
@@ -163,7 +163,7 @@ def main():
             "Hybrid Recommendation",
         ],
     }
-    (ARTIFACT_DIR / "dataset_summary.json").write_text(
+    (artifact_dir / "dataset_summary.json").write_text(
         pd.Series(summary).to_json(force_ascii=False, indent=2),
         encoding="utf-8",
     )

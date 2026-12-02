@@ -96,6 +96,26 @@ class MovieRecommender:
                 break
         return results
 
+    def recommend_from_favorites(self, movie_ids, limit=12):
+        seeds = [self.movie_to_idx[movie_id] for movie_id in dict.fromkeys(movie_ids)
+                 if movie_id in self.movie_to_idx]
+        if not seeds:
+            return self.popular(limit)
+
+        collaborative = np.asarray(self.item_similarity[seeds].mean(axis=0)).ravel()
+        profile = csr_matrix(self.content_features[seeds].mean(axis=0))
+        content = (profile @ self.content_features.T).toarray().ravel()
+        scores = 0.55 * self._normalize(collaborative) + 0.45 * self._normalize(content)
+        scores[seeds] = -1
+        results = []
+        for index in np.argsort(-scores, kind="stable")[:limit]:
+            if scores[index] < 0:
+                break
+            movie = self._movie_payload(self.movies.iloc[index])
+            movie["recommendation_score"] = round(float(scores[index]), 4)
+            results.append(movie)
+        return results
+
     def recommend_for_movie(self, movie_id: int, limit: int = 10):
         if movie_id not in self.movie_to_idx:
             raise KeyError(f"Không tìm thấy movieId={movie_id}.")

@@ -84,14 +84,16 @@ uvicorn app.main:app --reload --port 8004
 
 Repository riêng `Kazuo2810/DA4-movie-recommendation`:
 - Root Directory: để trống (repository này đã là DA4)
-- Build Command: `pip install -r requirements.txt && python -m training.train`
+- Build Command: `pip install -r requirements.txt` (artifact xuất bởi GitHub Actions)
 - Start Command: `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
 - Health Check Path: `/health`
 
-Không cần PostgreSQL để chạy phiên bản đầu: mô hình dùng dữ liệu MovieLens và artifact cục bộ. Không thêm biến Shared Auth khi chưa cấu hình luồng đăng nhập cho DA4.
+API công khai dùng artifact MovieLens. Đăng nhập dùng Shared Auth với client `da4-web`. Thiết lập `DA4_DATABASE_URL` cho chức năng lưu phim theo tài khoản.
 
 ## 8. Giới hạn và đánh giá
 
-Phiên bản này tập trung vào xây dựng và trình diễn gợi ý phim. Chưa triển khai tài khoản cá nhân, lưu lịch sử tương tác mới, hoặc đánh giá offline đầy đủ bằng Precision@K/Recall@K/NDCG. Không nên tuyên bố các chỉ số chất lượng chưa được tính từ tập test độc lập.
+API riêng chạy bằng `uvicorn app.model_api:app --host 0.0.0.0 --port 8005`. Sau khi API hoạt động, đặt `DA4_MODEL_API_URL` trên web service để chuyển tiếp các yêu cầu gợi ý. Web service giữ phiên đăng nhập và thao tác PostgreSQL. API mô hình nhận mã phim và không nhận thông tin tài khoản.
+
+Gợi ý theo phim yêu thích gửi tối đa 5 mã phim trong một yêu cầu `POST /api/recommend/favorites`. Chạy `python -m training.evaluate` để đo Precision@10, Recall@10 và NDCG@10 so với baseline phổ biến. Mỗi người dùng đủ dữ liệu giữ lại một phim được chấm từ 4 sao trở lên, loại lượt chấm đó khỏi dữ liệu huấn luyện.
 
 Nguồn dữ liệu: GroupLens Research, University of Minnesota – MovieLens latest-small.

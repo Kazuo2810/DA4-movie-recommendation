@@ -1,12 +1,14 @@
 from __future__ import annotations
 
 import os
+
+import httpx
 from pathlib import Path
-from fastapi import Depends, FastAPI, HTTPException, Query, Response
+from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 
-from .recommender import MovieRecommender
+from .model_api import get_model, router as model_router
 from . import auth, favorites
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -19,6 +21,26 @@ app = FastAPI(
 )
 
 app.include_router(auth.router)
+MODEL_API_URL = os.getenv("DA4_MODEL_API_URL", "").rstrip("/")
+
+if MODEL_API_URL:
+    @app.get("/api/recommend/user/{user_id:int}")
+    @app.get("/api/recommend/movie/{movie_id:int}")
+    @app.post("/api/recommend/favorites")
+    async def forward_recommendation(request: Request):
+        try:
+            async with httpx.AsyncClient(timeout=55) as client:
+                result = await client.request(
+                    request.method, MODEL_API_URL + request.url.path,
+                    params=request.query_params, content=await request.body(),
+                    headers={"Content-Type": "application/json"},
+                )
+        except httpx.RequestError as exc:
+            raise HTTPException(503, "API gợi ý chưa phản hồi.") from exc
+        return Response(content=result.content, status_code=result.status_code,
+                        media_type="application/json")
+else:
+    app.include_router(model_router)
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
 recommender = None
 
@@ -26,7 +48,7 @@ recommender = None
 @app.on_event("startup")
 def load_model():
     global recommender
-    recommender = MovieRecommender()
+    recommender = get_model()
     favorites.initialize()
 
 
@@ -57,22 +79,6 @@ def popular(limit: int = Query(12, ge=1, le=50)):
 @app.get("/api/search")
 def search(q: str = Query(..., min_length=1), limit: int = Query(12, ge=1, le=50)):
     return {"items": recommender.search(q, limit)}
-
-
-@app.get("/api/recommend/user/{user_id}")
-def recommend_user(user_id: int, limit: int = Query(10, ge=1, le=30)):
-    try:
-        return {"user_id": user_id, "items": recommender.recommend_for_user(user_id, limit)}
-    except KeyError as exc:
-        raise HTTPException(status_code=404, detail=str(exc)) from exc
-
-
-@app.get("/api/recommend/movie/{movie_id}")
-def recommend_movie(movie_id: int, limit: int = Query(10, ge=1, le=30)):
-    try:
-        return {"movie_id": movie_id, "items": recommender.recommend_for_movie(movie_id, limit)}
-    except KeyError as exc:
-        raise HTTPException(status_code=404, detail=str(exc)) from exc
 
 
 def favorites_enabled():

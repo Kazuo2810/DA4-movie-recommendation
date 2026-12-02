@@ -3,7 +3,7 @@ import time
 import jwt
 from fastapi.testclient import TestClient
 
-from app import main, auth
+from app import main, auth, model_api
 
 
 class Catalog:
@@ -60,7 +60,9 @@ def test_favorites_account_isolation(monkeypatch):
     monkeypatch.setenv("JWT_SECRET", secret)
     monkeypatch.setenv("IDP_ISSUER", issuer)
     monkeypatch.setenv("OAUTH_CLIENT_ID", "da4-web")
-    monkeypatch.setattr(main, "recommender", Catalog())
+    catalog = Catalog()
+    monkeypatch.setattr(main, "recommender", catalog)
+    monkeypatch.setattr(model_api, "get_model", lambda: catalog)
     rows = set()
     monkeypatch.setattr(main.favorites, "list_ids", lambda sub: sorted(mid for user, mid in rows if user == sub))
     def add(sub, movie_id):

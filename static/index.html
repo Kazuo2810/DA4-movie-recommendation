@@ -208,21 +208,12 @@ $("suggestFavorites").onclick = async () => {
  const films = [...activeFavorites()];
  $("favoriteStatus").textContent = "Đang tải gợi ý…";
  try {
-  const batches = await Promise.all(films.map(movie =>
-   api("/api/recommend/movie/" + movie.movieId + "?limit=20")));
+  const result = await api("/api/recommend/favorites", "POST", {
+   movie_ids: films.map(movie => movie.movieId)
+  });
   if (owner !== account) return;
-  const excluded = new Set(films.map(movie => movie.movieId));
-  const ranked = new Map();
-  for (const batch of batches) {
-   for (const movie of batch.items) {
-    if (excluded.has(movie.movieId)) continue;
-    const score = Number(movie.recommendation_score) || 0;
-    ranked.set(movie.movieId, {movie, score: (ranked.get(movie.movieId)?.score || 0) + score});
-   }
-  }
   $("resultTitle").textContent = "Gợi ý cho tôi";
-  render([...ranked.values()].sort((a, b) => b.score - a.score)
-   .slice(0, 12).map(item => item.movie));
+  render(result.items);
   $("favoriteStatus").textContent = "";
  } catch (error) {
   $("favoriteStatus").textContent = error.message;
