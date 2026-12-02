@@ -52,6 +52,22 @@ a:focus-visible, summary:focus-visible {outline:2px solid var(--accent);outline-
  .site-name {font-size:19px;}
  .site-action {padding-inline:8px;}
 }
+.history-popover {position:absolute;z-index:4;right:0;top:calc(100% + 8px);width:min(325px,calc(100vw - 24px));box-shadow:0 12px 30px #0007;}
+@media(max-width:700px) {
+ .site-actions {position:relative;}
+ #historyMenu {position:static;}
+}
+.history-head {display:flex;justify-content:space-between;align-items:center;gap:8px;}
+.history-head h2 {margin:0;}
+.history-head button {padding:6px 9px;font-size:12px;}
+#historyItems {display:grid;gap:5px;max-height:45vh;overflow:auto;}
+#historyItems button {text-align:left;overflow-wrap:anywhere;}
+@media(max-width:430px) {
+ .site-name {grid-column:1/-1;}
+ .site-actions {grid-column:1/-1;grid-row:2;justify-content:flex-end;}
+ .site-search {grid-row:3;}
+
+}
 </style>
 </head>
 <body>
@@ -63,6 +79,14 @@ a:focus-visible, summary:focus-visible {outline:2px solid var(--accent);outline-
    <button type="submit">Tìm phim</button>
   </form>
   <nav class="site-actions" aria-label="Điều hướng DA4">
+   <details id="historyMenu">
+    <summary class="site-action">↶ Lịch sử</summary>
+    <section class="panel history-popover" aria-label="Lịch sử hoạt động">
+     <div class="history-head"><h2>Lịch sử</h2><button id="clearHistory" type="button" class="secondary">Xóa lịch sử</button></div>
+     <p class="muted">Lưu trên trình duyệt này.</p>
+     <div id="historyItems"></div>
+    </section>
+   </details>
    <a href="#favorites" class="site-action" title="Phim đã lưu">♡ Theo dõi</a>
    <details id="accountMenu"><summary class="site-action" id="accountMenuLabel">Đăng nhập</summary><section class="panel account-popover"><h2>Tài khoản DA4</h2>
 <form id="loginForm" class="controls">
@@ -276,8 +300,66 @@ restoreAccount();
 async function loadStats(){const s=await api("/api/stats");$("stats").innerHTML=[["movies","Phim"],["users","Người dùng"],["ratings","Lượt đánh giá"],["mean_rating","Điểm trung bình"]].map(([k,l])=>'<div class="stat"><b>'+Number(s[k]).toLocaleString("vi-VN")+'</b><span>'+l+'</span></div>').join("")}
 async function loadPopular(){ $("resultTitle").textContent="Phim phổ biến";render((await api("/api/popular")).items)}
 async function recommendUser(){try{$("resultTitle").textContent="Gợi ý cho người dùng "+$("userId").value;render((await api("/api/recommend/user/"+encodeURIComponent($("userId").value))).items)}catch(e){$("results").textContent=e.message}}
-async function searchMovies(){try{const data=await api("/api/search?q="+encodeURIComponent($("query").value));render(data.items,"searchResults")}catch(e){$("searchResults").textContent=e.message}}
-async function recommendMovie(id,title){try{$("resultTitle").textContent='Phim tương tự: '+title;render((await api("/api/recommend/movie/"+id)).items)}catch(e){$("results").textContent=e.message}}
+const historyKey = "da4.activityHistory";
+let activityHistory = [];
+try {
+ const stored = JSON.parse(localStorage.getItem(historyKey) || "[]");
+ if (Array.isArray(stored)) activityHistory = stored.filter(item =>
+  typeof item?.label === "string" &&
+  (item.type === "search" || (item.type === "movie" && Number.isInteger(item.id)))).slice(0, 20);
+} catch {}
+
+function saveHistory() {
+ try { localStorage.setItem(historyKey, JSON.stringify(activityHistory)); } catch {}
+ renderHistory();
+}
+
+function recordHistory(item) {
+ activityHistory = [item, ...activityHistory.filter(entry =>
+  entry.type !== item.type || (item.type === "movie" ? entry.id !== item.id : entry.label !== item.label))].slice(0, 20);
+ saveHistory();
+}
+
+function renderHistory() {
+ const root = $("historyItems");
+ root.replaceChildren();
+ $("clearHistory").disabled = !activityHistory.length;
+ if (!activityHistory.length) {
+  root.textContent = "Chưa có hoạt động.";
+  return;
+ }
+ for (const item of activityHistory) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "secondary";
+  button.textContent = (item.type === "search" ? "Tìm phim · " : "Phim tương tự · ") + item.label;
+  button.onclick = async () => {
+   $("historyMenu").open = false;
+   if (item.type === "search") {
+    $("query").value = item.label;
+    $("searchForm").requestSubmit();
+   } else {
+    await recommendMovie(item.id, item.label);
+    $("results").scrollIntoView({block:"start"});
+   }
+  };
+  root.append(button);
+ }
+}
+$("clearHistory").onclick = () => { activityHistory = []; saveHistory(); };
+renderHistory();
+
+async function searchMovies() {
+ const query = $("query").value.trim();
+ try {
+  const data = await api("/api/search?q=" + encodeURIComponent(query));
+  render(data.items, "searchResults");
+  recordHistory({type: "search", label: query.slice(0, 160)});
+ } catch (error) {
+  $("searchResults").textContent = error.message;
+ }
+}
+async function recommendMovie(id,title){try{$("resultTitle").textContent='Phim tương tự: '+title;render((await api("/api/recommend/movie/"+id)).items);recordHistory({type:"movie",id,label:title})}catch(e){$("results").textContent=e.message}}
 $("searchForm").addEventListener("submit", event => {
  event.preventDefault();
  if (!$("query").value.trim()) return;
