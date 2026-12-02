@@ -146,7 +146,7 @@ footer a {color:var(--accent);}
  </div>
 </section>
 <section class="results" id="homePopular"><div class="results-head"><h2>Phim phổ biến</h2></div><div class="cards" id="popularResults">Đang tải phim…</div></section>
-<section class="results" id="recommendationPage"><div class="results-head"><h2 id="resultTitle">Kết quả gợi ý</h2><button class="secondary" onclick="openPage(\x22home\x22)">Xem phim phổ biến</button></div><div class="cards" id="results"><div class="empty">Chọn phim hoặc hồ sơ mẫu để nhận gợi ý.</div></div></section>
+<section class="results" id="recommendationPage"><div class="results-head"><h2 id="resultTitle">Kết quả gợi ý</h2><button class="secondary" id="popularShortcut">Xem phim phổ biến</button></div><div class="cards" id="results"><div class="empty">Chọn phim hoặc hồ sơ mẫu để nhận gợi ý.</div></div></section>
 </main>
 <main id="history" hidden>
  <p class="history-notice"><strong>Lưu ý.</strong> Lịch sử tìm phim và mở gợi ý được lưu trên trình duyệt này. Nếu bạn xóa dữ liệu trang web, lịch sử sẽ mất.</p>
@@ -523,6 +523,7 @@ $("catalogTop").onclick = () => currentPage === "top" ? loadCatalog(1, "top") : 
 $("catalogRandom").onclick = () => currentPage === "random" ? loadCatalog(1, "random") : openPage("random");
 $("catalogPrev").onclick = () => loadCatalog(catalogPage - 1);
 $("catalogNext").onclick = () => loadCatalog(catalogPage + 1);
+$("popularShortcut").onclick = () => openPage("home");
 showCurrentPage();
 </script>
 </body></html>
