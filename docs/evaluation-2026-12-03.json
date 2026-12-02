@@ -1,0 +1,17 @@
+{
+  "protocol": "one held-out positive per user; 5 recent remaining positives as seeds; k=10",
+  "users_evaluated": 608,
+  "catalog_size": 9742,
+  "hybrid": {
+    "precision_at_10": 0.006414473684210527,
+    "recall_at_10": 0.06414473684210527,
+    "ndcg_at_10": 0.031013657377420612,
+    "coverage": 0.24153151303633752
+  },
+  "popularity": {
+    "precision_at_10": 0.002796052631578948,
+    "recall_at_10": 0.027960526315789474,
+    "ndcg_at_10": 0.014242508143425673,
+    "coverage": 0.0014370765756518168
+  }
+}
