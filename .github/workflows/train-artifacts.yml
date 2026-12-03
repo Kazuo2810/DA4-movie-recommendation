@@ -25,12 +25,11 @@ jobs:
           cache: pip
       - run: python -m pip install -r requirements.txt
       - run: python -m training.train
-      - name: Validate and publish artifacts
+      - name: Publish immutable model release
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           test -s artifacts/movie_recommender.joblib
-          git add -f artifacts/movie_recommender.joblib artifacts/dataset_summary.json
-          if git diff --cached --quiet; then
-            exit 0
-          fi
-          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m "Publish trained model artifacts"
-          git push origin HEAD:main
+          version="model-${GITHUB_SHA}-${GITHUB_RUN_ID}"
+          sha256sum artifacts/movie_recommender.joblib > artifacts/SHA256SUMS
+          gh release create "$version" artifacts/movie_recommender.joblib artifacts/dataset_summary.json artifacts/SHA256SUMS --target "$GITHUB_SHA" --title "$version" --notes "Trained DA4 artifact with SHA256SUMS. Select this version on the model service."

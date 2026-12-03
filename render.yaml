@@ -7,7 +7,7 @@ services:
     startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /health
     buildFilter:
-      paths: [app/main.py, app/auth.py, app/favorites.py, static/**, requirements.txt]
+      paths: [app/**, static/**, requirements.txt]
     envVars:
       - key: DA4_MODEL_API_URL
         value: https://da4-movie-model-api.onrender.com
@@ -17,5 +17,5 @@ services:
     plan: free
     autoDeployTrigger: off
     buildCommand: pip install -r requirements.txt
-    startCommand: uvicorn app.model_api:app --host 0.0.0.0 --port $PORT
+    startCommand: python -m training.fetch_artifact && uvicorn app.model_api:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /health

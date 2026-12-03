@@ -31,8 +31,7 @@ async def model_request(path, *, method="GET", params=None, payload=None):
     if not model_api_token:
         raise HTTPException(503, "DA4 chưa cấu hình xác thực với Model API.")
     try:
-        async with httpx.AsyncClient(timeout=httpx.Timeout(55, connect=5)) as client:
-            result = await client.request(
+        result = await app.state.model_client.request(
                 method, MODEL_API_URL + path, params=params, json=payload,
                 headers={"X-Model-API-Key": model_api_token},
             )
@@ -49,7 +48,7 @@ async def model_request(path, *, method="GET", params=None, payload=None):
         data = result.json()
         if not isinstance(data, dict):
             raise ValueError("Expected a JSON object")
-        if path in {"/api/popular", "/api/search", "/api/catalog"} or path.startswith("/api/recommend/"):
+        if path in {"/api/popular", "/api/search", "/api/catalog", "/api/movies/batch"} or path.startswith("/api/recommend/"):
             if not isinstance(data.get("items"), list):
                 raise ValueError("Expected items array")
         return data
@@ -100,6 +99,12 @@ def load_model():
     global recommender
     recommender = None if MODEL_API_URL else get_model()
     favorites.initialize()
+    app.state.model_client = httpx.AsyncClient(timeout=httpx.Timeout(55, connect=5))
+
+
+@app.on_event("shutdown")
+async def close_clients():
+    await app.state.model_client.aclose()
 
 
 @app.get("/", response_class=HTMLResponse)

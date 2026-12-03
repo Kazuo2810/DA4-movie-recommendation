@@ -22,11 +22,12 @@ def upstream(monkeypatch, response=None, error=None):
         def __init__(self, **kwargs): pass
         async def __aenter__(self): return self
         async def __aexit__(self, *args): pass
+        async def aclose(self): pass
         async def request(self, method, url, **kwargs):
             calls.append((method, url, kwargs))
             if error: raise error
             return response
-    monkeypatch.setattr(main.httpx, 'AsyncClient', Client)
+    monkeypatch.setattr(main.app.state, 'model_client', Client())
     return calls
 
 
@@ -85,3 +86,20 @@ def test_standalone_catalog_contract(monkeypatch):
         assert client.get('/api/movies/42', headers=headers).json() == {'movieId': 42}
         assert client.get('/api/movies/43', headers=headers).status_code == 404
         assert client.get('/api/search?q=Toy', headers=headers).json()['items'] == [{'movieId': 42}]
+
+
+def test_favorites_uses_one_batch_request(remote, monkeypatch):
+    main.app.dependency_overrides[main.auth.current_user] = lambda: {"id": "alice"}
+    main.app.dependency_overrides[main.favorites_enabled] = lambda: None
+    monkeypatch.setattr(main.favorites, "list_ids", lambda uid: [42, 43])
+    calls = upstream(monkeypatch, httpx.Response(200, json={"items": [{"movieId": 42}, {"movieId": 43}]}))
+    try:
+        response = remote.get("/api/favorites")
+        assert response.status_code == 200
+        assert len(response.json()["items"]) == 2
+        assert len(calls) == 1
+        assert calls[0][0] == "POST"
+        assert calls[0][1].endswith("/api/movies/batch")
+        assert calls[0][2]["json"] == {"movie_ids": [42, 43]}
+    finally:
+        main.app.dependency_overrides.clear()
