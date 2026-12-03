@@ -164,13 +164,12 @@ def favorites_enabled():
 @app.get("/api/favorites", dependencies=[Depends(favorites_enabled)])
 async def list_favorites(response: Response, user=Depends(auth.current_user)):
     response.headers["Cache-Control"] = "private, no-store"
-    items = []
-    for movie_id in favorites.list_ids(user["id"]):
-        try:
-            items.append(await movie_details(movie_id))
-        except HTTPException as exc:
-            if exc.status_code != 404:
-                raise
+    movie_ids = favorites.list_ids(user["id"])
+    if MODEL_API_URL:
+        return await model_request("/api/movies/batch", method="POST",
+                                   payload={"movie_ids": movie_ids})
+    items = [recommender.movie_details(movie_id) for movie_id in movie_ids
+             if movie_id in recommender.movie_to_idx]
     return {"items": items}
 
 

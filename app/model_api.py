@@ -2,6 +2,8 @@ from contextlib import asynccontextmanager
 from functools import lru_cache
 import hmac
 import os
+from pathlib import Path
+import hashlib
 
 from fastapi import APIRouter, Depends, FastAPI, Header, HTTPException, Query, Request
 from pydantic import BaseModel, Field
@@ -48,6 +50,17 @@ def catalog(genre: str = Query("", max_length=40),
     return get_model().discover(genre, decade, order, page, limit)
 
 
+class MovieIds(BaseModel):
+    movie_ids: list[int] = Field(max_length=50)
+
+
+@router.post("/api/movies/batch")
+def movie_batch(payload: MovieIds):
+    model = get_model()
+    return {"items": [model.movie_details(movie_id) for movie_id in payload.movie_ids
+                      if movie_id in model.movie_to_idx]}
+
+
 @router.get("/api/movies/{movie_id}")
 def movie_details(movie_id: int):
     model = get_model()
@@ -58,7 +71,7 @@ def movie_details(movie_id: int):
 
 @lru_cache(maxsize=1)
 def get_model():
-    return MovieRecommender()
+    return MovieRecommender(Path(os.environ["MODEL_ARTIFACT_PATH"])) if os.getenv("MODEL_ARTIFACT_PATH") else MovieRecommender()
 
 
 class FavoriteSeeds(BaseModel):
@@ -98,4 +111,6 @@ app.include_router(router)
 
 @app.get("/health")
 def health():
-    return {"status": "ok", "model_loaded": True, "service": "da4-movie-model"}
+    return {"status": "ok", "model_loaded": True, "service": "da4-movie-model",
+            "model_version": os.getenv("MODEL_VERSION", "bundled"),
+            "artifact_sha256": hashlib.sha256(Path(os.getenv("MODEL_ARTIFACT_PATH", str(Path(__file__).resolve().parents[1] / "artifacts/movie_recommender.joblib"))).read_bytes()).hexdigest()}

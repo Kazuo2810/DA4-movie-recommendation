@@ -124,7 +124,7 @@ class MovieRecommender:
                 break
         return results
 
-    def recommend_from_favorites(self, movie_ids, limit=12):
+    def recommend_from_favorites(self, movie_ids, limit=12, method="hybrid"):
         seeds = [self.movie_to_idx[movie_id] for movie_id in dict.fromkeys(movie_ids)
                  if movie_id in self.movie_to_idx]
         if not seeds:
@@ -133,7 +133,9 @@ class MovieRecommender:
         collaborative = np.asarray(self.item_similarity[seeds].mean(axis=0)).ravel()
         profile = csr_matrix(self.content_features[seeds].mean(axis=0))
         content = (profile @ self.content_features.T).toarray().ravel()
-        scores = 0.55 * self._normalize(collaborative) + 0.45 * self._normalize(content)
+        scores = {"collaborative": self._normalize(collaborative),
+                  "content": self._normalize(content),
+                  "hybrid": 0.55 * self._normalize(collaborative) + 0.45 * self._normalize(content)}[method]
         scores[seeds] = -1
         results = []
         for index in np.argsort(-scores, kind="stable")[:limit]:

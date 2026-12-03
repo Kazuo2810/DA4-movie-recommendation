@@ -19,7 +19,7 @@ def evaluate():
     held_out = users.groupby("userId").tail(1)
     seeds = users.drop(index=held_out.index).groupby("userId").tail(5)
     favorite_ids = seeds.groupby("userId").movieId.apply(list)
-    scores = {"hybrid": [], "popularity": []}
+    scores = {"hybrid": [], "collaborative": [], "content": [], "popularity": []}
     recommended_items = {name: set() for name in scores}
     k = 10
     with TemporaryDirectory() as directory:
@@ -31,6 +31,8 @@ def evaluate():
             profile = favorite_ids[user_id]
             rankings = {
                 "hybrid": model.recommend_from_favorites(profile, k),
+                "collaborative": model.recommend_from_favorites(profile, k, method="collaborative"),
+                "content": model.recommend_from_favorites(profile, k, method="content"),
                 "popularity": [movie for movie in popular if movie["movieId"] not in profile][:k],
             }
             for name, movies in rankings.items():
