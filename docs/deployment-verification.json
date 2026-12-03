@@ -1,0 +1,15 @@
+{
+  "web_deploy_before_model_release": "dep-dc8rj4kipgvc739mhsv0",
+  "web_deploy_after_model_release": "dep-dc8rj4kipgvc739mhsv0",
+  "model_deploy": "dep-dc8rjl59el5s73d7ootg",
+  "model_version": "model-d678be5e6c9abf28dee3c11a7147ca4581fe5e6a-47178020230",
+  "gateway_status": 200,
+  "recommendations": 10,
+  "sso_test": "DA3 login followed by DA4 authorization without password prompt",
+  "favorites_test": "Saved Forrest Gump for first account, reloaded, second account empty; original movie survives DA4 identity migration",
+  "database": "da4_database",
+  "database_owner": "database_kgqe_user",
+  "database_owner_shared": true,
+  "application_identity_mapping": "da4_users(issuer, subject) -> id; movie_favorites.da4_user_id",
+  "tests_passed": 19
+}
