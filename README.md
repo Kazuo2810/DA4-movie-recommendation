@@ -24,76 +24,76 @@ Các tệp chính:
 
 Thang điểm đánh giá: 0.5–5.0.
 
-## 3. Cấu trúc
+## 3. Thuật toán
 
-```text
-DA4/
-├── app/
-│   ├── __init__.py
-│   ├── main.py
-│   └── recommender.py
-├── training/
-│   ├── __init__.py
-│   └── train.py
-├── static/
-│   └── index.html
-├── requirements.txt
-├── .gitignore
-└── README.md
-```
+- Item-based Collaborative Filtering: cosine similarity giữa vector tương tác user-rating của các phim.
+- Content-Based: TF-IDF trên genres và tags, dùng cosine similarity.
+- Hybrid theo user: 65% CF + 25% Content + 10% Popularity.
+- Hybrid theo phim yêu thích: 55% CF + 45% Content.
 
-Dữ liệu tải về được lưu trong `data/`; mô hình đã huấn luyện nằm trong `artifacts/`. Hai thư mục này không cần commit vào GitHub.
+Các điểm thành phần được chuẩn hóa trước khi kết hợp. `recommendation_score` là điểm xếp hạng nội bộ, không phải xác suất.
 
-## 4. Cài đặt và huấn luyện trên Windows
+## 4. Huấn luyện và đánh giá
 
-Mở terminal trong thư mục `DA4`:
+Trên Windows:
 
 ```powershell
 python -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements.txt
 python -m training.train
+python -m training.evaluate
 ```
 
-Sau khi hoàn tất, hệ thống tạo:
-- `artifacts/movie_recommender.joblib`
-- `artifacts/dataset_summary.json`
+Bộ đánh giá dùng temporal holdout theo người dùng: 20% tương tác mới nhất được giữ lại làm test; toàn bộ tương tác trong giai đoạn test bị loại khỏi dữ liệu train. Rating >= 4.0 là tương tác phù hợp. Người dùng phải có ít nhất ba tương tác phù hợp ở train và ít nhất một tương tác phù hợp ở test.
 
-## 5. Chạy ứng dụng
+So sánh Hybrid, Collaborative, Content và Popularity baseline bằng Precision@10, Recall@10, NDCG@10, MAP@10, Hit Rate@10 và Catalog Coverage. Kết quả được ghi vào `reports/evaluation_latest_small.json`; chỉ điền số liệu báo cáo sau khi workflow chạy thành công.
 
-```powershell
-uvicorn app.main:app --reload --port 8004
-```
+## 5. Cấu trúc triển khai
 
-- Dashboard: http://127.0.0.1:8004
-- Swagger: http://127.0.0.1:8004/docs
-- Health: http://127.0.0.1:8004/health
+- `app/main.py`: Web Application, điều phối API, health check, yêu thích.
+- `app/model_api.py`: Model API độc lập, chỉ nhận mã phim.
+- `app/auth.py`: OAuth Authorization Code + PKCE và xác minh phiên Shared Auth.
+- `app/favorites.py`: PostgreSQL, ánh xạ issuer + subject và danh sách yêu thích.
+- `app/history.py`: lịch sử hoạt động theo tài khoản.
+- `training/train.py`: tải dữ liệu, huấn luyện và xuất artifact.
+- `training/evaluate.py`: temporal evaluation.
+- `training/fetch_artifact.py`: tải artifact release và xác minh SHA-256.
+- `docs/DA4_REPORT.md`: báo cáo học thuật.
+- `docs/DA4_ARCHITECTURE.md`: sơ đồ kiến trúc và luồng dữ liệu.
 
 ## 6. API
 
 | Endpoint | Chức năng |
 |---|---|
-| `GET /health` | Kiểm tra ứng dụng và model |
+| `GET /health` | Web readiness: Model API và PostgreSQL |
 | `GET /api/stats` | Thống kê dataset |
-| `GET /api/popular` | Danh sách phim phổ biến |
-| `GET /api/search?q=toy` | Tìm phim theo tiêu đề |
-| `GET /api/recommend/user/{user_id}` | Gợi ý phim theo người dùng |
+| `GET /api/popular` | Phim phổ biến |
+| `GET /api/search?q=toy` | Tìm theo tiêu đề |
+| `GET /api/catalog` | Khám phá theo thể loại/năm/xếp hạng |
+| `GET /api/recommend/user/{user_id}` | Gợi ý theo userId MovieLens |
 | `GET /api/recommend/movie/{movie_id}` | Gợi ý phim tương tự |
+| `POST /api/recommend/favorites` | Gợi ý từ tối đa 5 phim yêu thích |
+| `GET/PUT/DELETE /api/favorites` | Danh sách phim yêu thích theo tài khoản |
+| `GET/POST/DELETE /api/history` | Lịch sử theo tài khoản |
 
-## 7. Triển khai Render
+## 7. Tài khoản và dữ liệu
 
-Repository riêng `Kazuo2810/DA4-movie-recommendation`:
-- Root Directory: để trống (repository này đã là DA4)
-- Build Command: `pip install -r requirements.txt` (artifact xuất bởi GitHub Actions)
-- Start Command: `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
-- Health Check Path: `/health`
+Đăng nhập qua Shared Auth bằng Authorization Code + PKCE. Web xác minh token và sử dụng cặp issuer + subject để ánh xạ sang `da4_users.id`. Favorites và activity được truy vấn theo định danh DA4 này; userId MovieLens chỉ phục vụ chức năng nghiên cứu/gợi ý theo dataset.
 
-API công khai dùng artifact MovieLens. Đăng nhập dùng Shared Auth với client `da4-web`. Thiết lập `DA4_DATABASE_URL` cho chức năng lưu phim theo tài khoản.
+Khách chưa đăng nhập lưu dữ liệu cục bộ trên trình duyệt. Người dùng đăng nhập có thể lưu tối đa 5 phim yêu thích và tối đa 100 hoạt động gần nhất. Model API không nhận token hoặc thông tin nhận dạng người dùng.
 
-## 8. Giới hạn và đánh giá
+## 8. Render
 
-API riêng chạy bằng `uvicorn app.model_api:app --host 0.0.0.0 --port 8005`. Sau khi API hoạt động, đặt `DA4_MODEL_API_URL` trên web service để chuyển tiếp các yêu cầu gợi ý. Web service giữ phiên đăng nhập và thao tác PostgreSQL. API mô hình nhận mã phim và không nhận thông tin tài khoản.
+Hai dịch vụ độc lập:
 
-Gợi ý theo phim yêu thích gửi tối đa 5 mã phim trong một yêu cầu `POST /api/recommend/favorites`. Chạy `python -m training.evaluate` để đo Precision@10, Recall@10 và NDCG@10 so với baseline phổ biến. Mỗi người dùng đủ dữ liệu giữ lại một phim được chấm từ 4 sao trở lên, loại lượt chấm đó khỏi dữ liệu huấn luyện.
+- Web: `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
+- Model API: `python -m training.fetch_artifact && uvicorn app.model_api:app --host 0.0.0.0 --port $PORT`
 
-Nguồn dữ liệu: GroupLens Research, University of Minnesota – MovieLens latest-small.
+Web cần cấu hình `DA4_MODEL_API_URL`, `DA4_MODEL_API_TOKEN`, `DA4_DATABASE_URL`, cùng các biến OAuth trong `.env.example`. Model API cần `MODEL_API_TOKEN`, `MODEL_ARTIFACT_URL`, `MODEL_ARTIFACT_SHA256` và tùy chọn `MODEL_ARTIFACT_PATH`, `MODEL_VERSION`.
+
+Model API `/health` xác nhận artifact có thể nạp và tính checksum. Web `/health` gọi Model API bằng service credential và kiểm tra ba bảng DA4 trong PostgreSQL. Trạng thái `degraded` cho biết một phụ thuộc chưa sẵn sàng.
+
+## 9. Giới hạn
+
+MovieLens latest-small là dữ liệu tĩnh. Người dùng mới hoặc tài khoản chưa có phim yêu thích có thể nhận gợi ý phổ biến. Chất lượng đề xuất phụ thuộc độ thưa của ma trận đánh giá, số tags và lịch sử tương tác.
