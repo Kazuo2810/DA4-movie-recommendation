@@ -157,6 +157,7 @@ async def health():
         "ready": ready,
         "service": "DA4 Movie Recommendation System",
         "mode": "remote" if MODEL_API_URL else "local",
+        "model_loaded": model_ok,
         "checks": {"model_api": model_check, "postgresql": database_check},
     }
 
