@@ -10,7 +10,7 @@ from fastapi.staticfiles import StaticFiles
 
 from .model_api import get_model
 from . import model_api
-from . import auth, favorites
+from . import auth, favorites, history
 
 ROOT = Path(__file__).resolve().parents[1]
 STATIC = ROOT / "static"
@@ -21,6 +21,7 @@ app = FastAPI(
     version="1.0.0",
 )
 
+app.include_router(history.router)
 app.include_router(auth.router)
 app.include_router(auth.oauth_router)
 MODEL_API_URL = os.getenv("DA4_MODEL_API_URL", "").rstrip("/")
@@ -99,6 +100,7 @@ def load_model():
     global recommender
     recommender = None if MODEL_API_URL else get_model()
     favorites.initialize()
+    history.initialize()
     app.state.model_client = httpx.AsyncClient(timeout=httpx.Timeout(55, connect=5))
 
 

@@ -146,7 +146,7 @@ footer a {color:var(--accent);}
 <section class="results" id="recommendationPage"><div class="results-head"><h2 id="resultTitle">Kết quả gợi ý</h2><button class="secondary" id="popularShortcut">Xem phim phổ biến</button></div><div class="cards" id="results"><div class="empty">Chọn phim hoặc hồ sơ mẫu để nhận gợi ý.</div></div></section>
 </main>
 <main id="history" hidden>
- <p class="history-notice"><strong>Lưu ý.</strong> Lịch sử tìm phim và mở gợi ý được lưu trên trình duyệt này. Nếu bạn xóa dữ liệu trang web, lịch sử sẽ mất.</p>
+ <p class="history-notice" id="historyNotice"></p><p id="historyStatus" role="status"></p>
  <section class="panel history-tools" aria-labelledby="historyTitle">
   <div class="history-head">
    <h1 id="historyTitle" tabindex="-1">Lịch sử phim</h1>
@@ -283,7 +283,8 @@ async function updateFavorite(movie, save) {
  try {
   if (account) {
    await api("/api/favorites/" + movie.movieId, save ? "PUT" : "DELETE");
-   await loadAccountFavorites();
+   await loadAccountHistory();
+  await loadAccountFavorites();
   } else {
    if (save && guestFavorites.some(item => item.movieId === movie.movieId)) return;
    if (save && guestFavorites.length >= 5) throw new Error("Bạn có thể lưu tối đa 5 phim yêu thích.");
@@ -313,6 +314,7 @@ async function restoreAccount() {
  try {
   account = (await api("/api/auth/me")).user;
   showAccount();
+  await loadAccountHistory();
   await loadAccountFavorites();
  } catch (error) {
   if (error.status !== 401) $("favoriteStatus").textContent = error.message;
@@ -338,67 +340,132 @@ $("suggestFavorites").onclick = async () => {
   $("resultTitle").textContent = "Gợi ý cho tôi";
   openPage("recommendations");
   render(result.items);
+  recordHistory({type: "favorites", label: films.map(movie => movie.title).join(", ").slice(0, 300), items: result.items});
   $("favoriteStatus").textContent = "";
  } catch (error) {
   $("favoriteStatus").textContent = error.message;
  }
 };
 showAccount();
-restoreAccount();
+const accountRestored = restoreAccount();
 
 async function loadStats(){const s=await api("/api/stats");$("stats").innerHTML=[["movies","Phim"],["users","Người dùng"],["ratings","Lượt đánh giá"],["mean_rating","Điểm trung bình"]].map(([k,l])=>'<div class="stat"><b>'+Number(s[k]).toLocaleString("vi-VN")+'</b><span>'+l+'</span></div>').join("")}
 async function loadPopular(){render((await api("/api/popular")).items,"popularResults")}
-async function recommendUser(){openPage("recommendations");try{$("resultTitle").textContent="Gợi ý cho người dùng "+$("userId").value;render((await api("/api/recommend/user/"+encodeURIComponent($("userId").value))).items)}catch(e){$("results").textContent=e.message}}
+async function recommendUser() {
+ openPage("recommendations");
+ try {
+  const userId = $("userId").value;
+  $("resultTitle").textContent = "Gợi ý cho người dùng " + userId;
+  const data = await api("/api/recommend/user/" + encodeURIComponent(userId));
+  render(data.items);
+  recordHistory({type: "user", label: "Người dùng " + userId, items: data.items});
+ } catch (error) { $("results").textContent = error.message; }
+}
 const historyKey = "da4.activityHistory";
 let activityHistory = [];
 try {
  const stored = JSON.parse(localStorage.getItem(historyKey) || "[]");
  if (Array.isArray(stored)) activityHistory = stored.filter(item =>
-  typeof item?.label === "string" &&
-  (item.type === "search" || (item.type === "movie" && Number.isInteger(item.id)))).slice(0, 20);
+  typeof item?.label === "string" && ["search", "movie", "user", "favorites"].includes(item.type)).slice(0, 100);
 } catch {}
 
-function saveHistory() {
- try { localStorage.setItem(historyKey, JSON.stringify(activityHistory)); } catch {}
+async function loadAccountHistory() {
+ const owner = account;
+ if (!owner) return;
+ activityHistory = [];
+ renderHistory();
+ try {
+  const data = await api("/api/history");
+  if (account === owner) activityHistory = data.items;
+ } catch (error) {
+  $("historyStatus").textContent = "Chưa tải được lịch sử tài khoản. " + error.message;
+ }
  renderHistory();
 }
 
-function recordHistory(item) {
- activityHistory = [item, ...activityHistory.filter(entry =>
-  entry.type !== item.type || (item.type === "movie" ? entry.id !== item.id : entry.label !== item.label))].slice(0, 20);
- saveHistory();
+async function recordHistory(item) {
+ await accountRestored;
+ const owner = account;
+ const entry = {...item, event_id: crypto.randomUUID(), created_at: new Date().toISOString()};
+ try {
+  if (owner) {
+   await api("/api/history", "POST", entry);
+   if (account !== owner) return;
+  }
+  activityHistory = [entry, ...activityHistory].slice(0, 100);
+  if (!owner) localStorage.setItem(historyKey, JSON.stringify(activityHistory));
+  $("historyStatus").textContent = "";
+  renderHistory();
+ } catch (error) {
+  $("historyStatus").textContent = "Chưa lưu được lần hoạt động này. " + error.message;
+ }
 }
 
 function renderHistory() {
  const root = $("historyItems");
  root.replaceChildren();
+ $("historyNotice").textContent = account ?
+  "100 hoạt động gần nhất được lưu theo tài khoản, có thể xem lại trên thiết bị khác." :
+  "Lịch sử khách được lưu trên trình duyệt này. Đăng nhập để lưu lịch sử theo tài khoản.";
  $("clearHistory").disabled = !activityHistory.length;
  const query = $("historyFilter").value.trim().toLocaleLowerCase("vi");
  const items = activityHistory.filter(item => item.label.toLocaleLowerCase("vi").includes(query));
  if (!items.length) {
-  const empty = document.createElement("div");
+  const empty = document.createElement("p");
   empty.className = "history-empty";
-  empty.textContent = activityHistory.length ? "Không tìm thấy phim phù hợp." : "Bạn chưa có lịch sử phim.";
+  empty.textContent = activityHistory.length ? "Không tìm thấy hoạt động phù hợp." : "Chưa có hoạt động. Hãy tìm phim hoặc nhận gợi ý.";
   root.append(empty);
-  return;
  }
+ const labels = {search: "Tìm phim", movie: "Phim tương tự", user: "Hồ sơ MovieLens", favorites: "Gợi ý từ phim yêu thích"};
  for (const item of items) {
-  const button = document.createElement("button");
-  button.type = "button";
-  button.className = "secondary";
-  button.textContent = (item.type === "search" ? "Tìm phim · " : "Phim tương tự · ") + item.label;
-  button.onclick = async () => {
-   if (item.type === "search") {
+  const row = document.createElement("article");
+  row.className = "panel";
+  const title = document.createElement("h3");
+  title.textContent = labels[item.type] + " · " + item.label;
+  const detail = document.createElement("p");
+  detail.className = "muted";
+  const time = item.created_at ? new Date(item.created_at).toLocaleString("vi-VN") : "Hoạt động cũ";
+  detail.textContent = time + (Array.isArray(item.items) ? " · " + item.items.length + " phim" : "");
+  const reopen = document.createElement("button");
+  reopen.className = "secondary";
+  reopen.textContent = Array.isArray(item.items) ? "Xem lại kết quả" : "Thực hiện lại";
+  reopen.onclick = () => {
+   if (Array.isArray(item.items)) {
+    $("resultTitle").textContent = title.textContent;
+    openPage("recommendations");
+    render(item.items);
+   } else if (item.type === "search") {
     $("query").value = item.label;
     $("searchForm").requestSubmit();
-   } else {
-    await recommendMovie(item.id, item.label);
+   } else if (item.type === "movie") {
+    recommendMovie(item.id, item.label);
    }
   };
-  root.append(button);
+  const remove = document.createElement("button");
+  remove.className = "secondary";
+  remove.textContent = "Xóa mục này";
+  remove.onclick = async () => {
+   if (!confirm("Xóa hoạt động này khỏi lịch sử?")) return;
+   try {
+    if (account) await api("/api/history/" + item.event_id, "DELETE");
+    activityHistory = activityHistory.filter(entry => entry !== item);
+    if (!account) localStorage.setItem(historyKey, JSON.stringify(activityHistory));
+    renderHistory();
+   } catch (error) { $("historyStatus").textContent = error.message; }
+  };
+  row.append(title, detail, reopen, remove);
+  root.append(row);
  }
 }
-$("clearHistory").onclick = () => { activityHistory = []; saveHistory(); };
+$("clearHistory").onclick = async () => {
+ if (!confirm("Xóa toàn bộ lịch sử đang hiển thị?")) return;
+ try {
+  if (account) await api("/api/history", "DELETE");
+  activityHistory = [];
+  if (!account) localStorage.setItem(historyKey, "[]");
+  renderHistory();
+ } catch (error) { $("historyStatus").textContent = error.message; }
+};
 $("historyFilter").addEventListener("input", renderHistory);
 
 const catalogRoutes = {genres:"popular", discover:"popular", newest:"newest", top:"rated", rated:"rated", random:"popular"};
@@ -446,12 +513,20 @@ async function searchMovies() {
  try {
   const data = await api("/api/search?q=" + encodeURIComponent(query));
   render(data.items, "searchResults");
-  recordHistory({type: "search", label: query.slice(0, 160)});
+  recordHistory({type: "search", label: query.slice(0, 160), items: data.items});
  } catch (error) {
   $("searchResults").textContent = error.message;
  }
 }
-async function recommendMovie(id,title){openPage("recommendations");try{$("resultTitle").textContent='Phim tương tự: '+title;render((await api("/api/recommend/movie/"+id)).items);recordHistory({type:"movie",id,label:title})}catch(e){$("results").textContent=e.message}}
+async function recommendMovie(id, title) {
+ openPage("recommendations");
+ try {
+  $("resultTitle").textContent = "Phim tương tự: " + title;
+  const data = await api("/api/recommend/movie/" + id);
+  render(data.items);
+  recordHistory({type: "movie", label: title.slice(0, 300), items: data.items});
+ } catch (error) { $("results").textContent = error.message; }
+}
 $("searchForm").addEventListener("submit", event => {
  event.preventDefault();
  if (!$("query").value.trim()) return;
