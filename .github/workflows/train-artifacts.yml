@@ -16,7 +16,7 @@ jobs:
   train:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -24,12 +24,16 @@ jobs:
           python-version: '3.12'
           cache: pip
       - run: python -m pip install -r requirements.txt
-      - run: python -m training.train
-      - name: Publish immutable model release
+      - name: Train final artifact
+        run: python -m training.train
+      - name: Evaluate with temporal multi-positive holdout
+        run: python -m training.evaluate
+      - name: Publish immutable model and evaluation release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           test -s artifacts/movie_recommender.joblib
+          test -s reports/evaluation_latest_small.json
           version="model-${GITHUB_SHA}-${GITHUB_RUN_ID}"
           sha256sum artifacts/movie_recommender.joblib > artifacts/SHA256SUMS
-          gh release create "$version" artifacts/movie_recommender.joblib artifacts/dataset_summary.json artifacts/SHA256SUMS --target "$GITHUB_SHA" --title "$version" --notes "Trained DA4 artifact with SHA256SUMS. Select this version on the model service."
+          gh release create "$version" artifacts/movie_recommender.joblib artifacts/dataset_summary.json artifacts/SHA256SUMS reports/evaluation_latest_small.json --target "$GITHUB_SHA" --title "$version" --notes "DA4 trained artifact, checksum and temporal evaluation report. Select this version on the model service."
