@@ -1,9 +1,9 @@
 from __future__ import annotations
 
 import os
+from pathlib import Path
 
 import httpx
-from pathlib import Path
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
@@ -18,13 +18,14 @@ STATIC = ROOT / "static"
 app = FastAPI(
     title="DA4 - Movie Recommendation System",
     description="Hybrid movie recommendations using MovieLens latest-small.",
-    version="1.0.0",
+    version="1.1.0",
 )
 
 app.include_router(history.router)
 app.include_router(auth.router)
 app.include_router(auth.oauth_router)
 MODEL_API_URL = os.getenv("DA4_MODEL_API_URL", "").rstrip("/")
+
 
 async def model_request(path, *, method="GET", params=None, payload=None):
     """Authenticated server-to-server request; remote mode never falls back locally."""
@@ -33,9 +34,9 @@ async def model_request(path, *, method="GET", params=None, payload=None):
         raise HTTPException(503, "DA4 chưa cấu hình xác thực với Model API.")
     try:
         result = await app.state.model_client.request(
-                method, MODEL_API_URL + path, params=params, json=payload,
-                headers={"X-Model-API-Key": model_api_token},
-            )
+            method, MODEL_API_URL + path, params=params, json=payload,
+            headers={"X-Model-API-Key": model_api_token},
+        )
     except httpx.TimeoutException as exc:
         raise HTTPException(504, "API mô hình phản hồi quá thời gian.") from exc
     except httpx.RequestError as exc:
@@ -68,7 +69,6 @@ async def forward_recommendation(request: Request):
             raise HTTPException(422, "Dữ liệu JSON không hợp lệ.") from exc
         return await model_request(request.url.path, method=request.method,
                                    params=request.query_params, payload=payload)
-    # Route validation and inference stay shared with the standalone API.
     if request.method == "POST":
         try:
             seeds = model_api.FavoriteSeeds.model_validate(await request.json())
@@ -115,11 +115,51 @@ def dashboard():
 
 
 @app.get("/health")
-def health():
-    return {"status": "ok" if MODEL_API_URL or recommender is not None else "model_not_loaded",
-            "service": "DA4 Movie Recommendation System",
-            "mode": "remote" if MODEL_API_URL else "local",
-            "model_loaded": recommender is not None}
+async def health():
+    """Readiness report for the web app, remote model API and DA4 PostgreSQL."""
+    model_check = {"status": "not_configured"}
+    if MODEL_API_URL:
+        try:
+            remote = await model_request("/health")
+            model_ok = remote.get("status") == "ok" and remote.get("model_loaded") is True
+            model_check = {
+                "status": "ok" if model_ok else "unhealthy",
+                "model_version": remote.get("model_version"),
+            }
+        except HTTPException as exc:
+            model_ok = False
+            model_check = {"status": "unhealthy", "http_status": exc.status_code}
+    else:
+        model_ok = recommender is not None
+        model_check = {"status": "ok" if model_ok else "unhealthy", "mode": "local"}
+
+    database_check = {"status": "not_configured"}
+    database_ok = False
+    if os.getenv("DA4_DATABASE_URL", "").strip():
+        try:
+            with favorites.connect() as db:
+                tables = db.execute("""
+                    SELECT
+                        to_regclass('public.da4_users') IS NOT NULL,
+                        to_regclass('public.movie_favorites') IS NOT NULL,
+                        to_regclass('public.movie_activity') IS NOT NULL
+                """).fetchone()
+            database_ok = all(tables)
+            database_check = {
+                "status": "ok" if database_ok else "schema_missing",
+                "required_tables": ["da4_users", "movie_favorites", "movie_activity"],
+            }
+        except Exception:
+            database_check = {"status": "unreachable"}
+    ready = model_ok and database_ok
+    return {
+        "status": "ok" if ready else "degraded",
+        "ready": ready,
+        "service": "DA4 Movie Recommendation System",
+        "mode": "remote" if MODEL_API_URL else "local",
+        "model_loaded": model_ok,
+        "checks": {"model_api": model_check, "postgresql": database_check},
+    }
 
 
 @app.get("/api/stats")

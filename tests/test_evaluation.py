@@ -1,0 +1,41 @@
+import math
+
+import pandas as pd
+import pytest
+
+from training.evaluate import ranking_metrics, temporal_holdout
+
+
+def test_ranking_metrics_multiple_relevant_items():
+    result = ranking_metrics([10, 20, 30, 40], {20, 40}, k=4)
+    assert result["precision"] == 0.5
+    assert result["recall"] == 1.0
+    assert result["ndcg"] == pytest.approx(
+        (1 / math.log2(3) + 1 / math.log2(5)) /
+        (1 + 1 / math.log2(3))
+    )
+    assert result["hit_rate"] == 1.0
+
+
+def test_ranking_metrics_no_relevant_hits():
+    result = ranking_metrics([1, 2, 3], {9}, k=5)
+    assert result["precision"] == 0.0
+    assert result["recall"] == 0.0
+    assert result["ndcg"] == 0.0
+
+
+def test_temporal_holdout_excludes_future_interactions():
+    ratings = pd.DataFrame([
+        {"userId": 1, "movieId": i, "rating": 4.5 if i % 2 else 3.0, "timestamp": i}
+        for i in range(1, 11)
+    ])
+    train, test = temporal_holdout(ratings, min_train_relevant=2, holdout_fraction=0.3)
+    assert train.timestamp.max() < test.timestamp.min()
+    assert (train.rating >= 4).sum() >= 2
+    assert (test.rating >= 4).any()
+
+
+def test_temporal_holdout_requires_valid_fraction():
+    ratings = pd.DataFrame(columns=["userId", "movieId", "rating", "timestamp"])
+    with pytest.raises(ValueError):
+        temporal_holdout(ratings, holdout_fraction=1.0)

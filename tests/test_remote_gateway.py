@@ -70,17 +70,24 @@ def test_remote_favorite_checks_catalog_before_write(remote, monkeypatch):
         main.app.dependency_overrides.clear()
 
 
-def test_standalone_catalog_contract(monkeypatch):
+def test_standalone_catalog_contract(monkeypatch, tmp_path):
     class Catalog:
         movie_to_idx = {42: 0}
+        movies = [42]
         def movie_details(self, mid): return {'movieId': mid}
         def stats(self): return {'movies': 1}
         def search(self, q, limit): return [{'movieId': 42}]
+    artifact = tmp_path / 'artifact.joblib'
+    artifact.write_bytes(b'test-artifact')
     monkeypatch.setattr(model_api, 'get_model', lambda: Catalog())
+    monkeypatch.setenv('MODEL_ARTIFACT_PATH', str(artifact))
     monkeypatch.setenv('MODEL_API_TOKEN', 'model-test-token')
     headers = {'X-Model-API-Key': 'model-test-token'}
     with TestClient(model_api.app) as client:
-        assert client.get('/health').status_code == 200
+        health = client.get('/health')
+        assert health.status_code == 200
+        assert health.json()['model_loaded'] is True
+        assert health.json()['catalog_size'] == 1
         assert client.get('/api/stats').status_code == 401
         assert client.get('/api/stats', headers=headers).json() == {'movies': 1}
         assert client.get('/api/movies/42', headers=headers).json() == {'movieId': 42}

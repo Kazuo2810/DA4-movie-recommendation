@@ -1,11 +1,11 @@
 from contextlib import asynccontextmanager
 from functools import lru_cache
+import hashlib
 import hmac
 import os
 from pathlib import Path
-import hashlib
 
-from fastapi import APIRouter, Depends, FastAPI, Header, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, FastAPI, Header, HTTPException, Query
 from pydantic import BaseModel, Field
 
 from .recommender import MovieRecommender
@@ -71,7 +71,11 @@ def movie_details(movie_id: int):
 
 @lru_cache(maxsize=1)
 def get_model():
-    return MovieRecommender(Path(os.environ["MODEL_ARTIFACT_PATH"])) if os.getenv("MODEL_ARTIFACT_PATH") else MovieRecommender()
+    artifact_path = Path(os.getenv(
+        "MODEL_ARTIFACT_PATH",
+        str(Path(__file__).resolve().parents[1] / "artifacts/movie_recommender.joblib"),
+    ))
+    return MovieRecommender(artifact_path)
 
 
 class FavoriteSeeds(BaseModel):
@@ -111,6 +115,21 @@ app.include_router(router)
 
 @app.get("/health")
 def health():
-    return {"status": "ok", "model_loaded": True, "service": "da4-movie-model",
+    """Readiness probe: model must load and the selected artifact must be readable."""
+    try:
+        model = get_model()
+        artifact_path = Path(os.getenv(
+            "MODEL_ARTIFACT_PATH",
+            str(Path(__file__).resolve().parents[1] / "artifacts/movie_recommender.joblib"),
+        ))
+        digest = hashlib.sha256(artifact_path.read_bytes()).hexdigest()
+        return {
+            "status": "ok",
+            "model_loaded": True,
+            "service": "da4-movie-model",
             "model_version": os.getenv("MODEL_VERSION", "bundled"),
-            "artifact_sha256": hashlib.sha256(Path(os.getenv("MODEL_ARTIFACT_PATH", str(Path(__file__).resolve().parents[1] / "artifacts/movie_recommender.joblib"))).read_bytes()).hexdigest()}
+            "artifact_sha256": digest,
+            "catalog_size": len(model.movies),
+        }
+    except Exception:
+        raise HTTPException(status_code=503, detail="Model artifact is unavailable or invalid.") from None
