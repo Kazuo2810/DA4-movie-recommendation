@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 from pathlib import Path
+from difflib import get_close_matches
+import re
 import joblib
 import numpy as np
 import pandas as pd
@@ -20,6 +22,9 @@ class MovieRecommender:
         self.movies: pd.DataFrame = data["movies"]
         self.user_item: csr_matrix = data["user_item"]
         self.item_similarity: csr_matrix = data["item_similarity"]
+        self.adjusted_similarity = data.get("adjusted_similarity")
+        self.search_titles = self.movies["title"].str.lower()
+        self.fuzzy_titles = self.search_titles.map(lambda title: re.sub(r"\s*\(\d{4}\)$", "", title))
         self.content_features: csr_matrix = data["content_features"]
         self.movie_to_idx = data["movie_to_idx"]
         self.user_to_idx = data["user_to_idx"]
@@ -71,8 +76,13 @@ class MovieRecommender:
         query = query.strip().lower()
         if not query:
             return []
-        mask = self.movies["title"].str.lower().str.contains(query, regex=False, na=False)
+        mask = self.search_titles.str.contains(query, regex=False, na=False)
         rows = self.movies.loc[mask].head(limit)
+        if rows.empty and len(query) >= 4:
+            titles = get_close_matches(query, self.fuzzy_titles.unique(), n=limit, cutoff=0.72)
+            rank = {title: index for index, title in enumerate(titles)}
+            matches = self.fuzzy_titles.map(rank).dropna().sort_values(kind="stable")
+            rows = self.movies.loc[matches.index].head(limit)
         return [self._movie_payload(row) for _, row in rows.iterrows()]
 
     def popular(self, limit: int = 12):
@@ -119,54 +129,93 @@ class MovieRecommender:
                 continue
             payload = self._movie_payload(self.movies.iloc[idx])
             payload["recommendation_score"] = round(float(hybrid[idx]), 4)
+            payload["reasons"] = [
+                reason for contribution, reason in (
+                    (cf_norm[idx], "Có mẫu đánh giá tương tự hồ sơ MovieLens"),
+                    (content_norm[idx], "Có thể loại hoặc thẻ nội dung liên quan"),
+                    (popularity_norm[idx], "Có nhiều lượt đánh giá trong MovieLens"),
+                ) if contribution > 0
+            ]
             results.append(payload)
             if len(results) >= limit:
                 break
         return results
 
-    def recommend_from_favorites(self, movie_ids, limit=12, method="hybrid"):
-        seeds = [self.movie_to_idx[movie_id] for movie_id in dict.fromkeys(movie_ids)
-                 if movie_id in self.movie_to_idx]
+    def recommend_from_favorites(self, movie_ids, limit=12, method="hybrid",
+                                 weights=None, excluded=(), explore=False):
+        seed_ids = [mid for mid in dict.fromkeys(movie_ids) if mid in self.movie_to_idx]
+        if method == "adjusted" and self.adjusted_similarity is None:
+            raise ValueError("Phiên bản mô hình hiện tại chưa có Adjusted Cosine.")
+        seeds = [self.movie_to_idx[mid] for mid in seed_ids]
         if not seeds:
-            return self.popular(limit)
+            if method == "adjusted":
+                return []
+            scores = self._normalize(self.popularity)
+            collaborative = content = np.zeros_like(scores)
+        else:
+            factors = np.asarray([(weights or {}).get(mid, 3) for mid in seed_ids], dtype=float)
+            factors /= factors.sum()
+            profile_weights = csr_matrix(factors.reshape(1, -1))
+            matrix = self.adjusted_similarity if method == "adjusted" else self.item_similarity
+            collaborative = self._normalize((profile_weights @ matrix[seeds]).toarray().ravel())
+            profile = profile_weights @ self.content_features[seeds]
+            content = self._normalize((profile @ self.content_features.T).toarray().ravel())
+            scores = {
+                "adjusted": collaborative,
+                "collaborative": collaborative,
+                "content": content,
+                "hybrid": 0.55 * collaborative + 0.45 * content,
+            }[method]
 
-        collaborative = np.asarray(self.item_similarity[seeds].mean(axis=0)).ravel()
-        profile = csr_matrix(self.content_features[seeds].mean(axis=0))
-        content = (profile @ self.content_features.T).toarray().ravel()
-        scores = {"collaborative": self._normalize(collaborative),
-                  "content": self._normalize(content),
-                  "hybrid": 0.55 * self._normalize(collaborative) + 0.45 * self._normalize(content)}[method]
-        scores[seeds] = -1
+        excluded_indices = {self.movie_to_idx[mid] for mid in excluded if mid in self.movie_to_idx}
+        blocked = set(seeds) | excluded_indices
+        fallback = bool(seeds) and method == "hybrid" and not scores.any()
+        if fallback:
+            counts = self.movies["rating_count"].to_numpy()
+            ratings = self.movies["average_rating"].to_numpy()
+            scores = self._normalize((counts * ratings + 10 * self.mean_rating) / (counts + 10))
+        ranked = [idx for idx in np.argsort(-scores, kind="stable")
+                  if idx not in blocked and (method != "adjusted" or scores[idx] > 0)]
+        if explore:
+            ranked = self._diversify(ranked[:limit * 5], scores, limit)
+
         results = []
-        for index in np.argsort(-scores, kind="stable")[:limit]:
-            if scores[index] < 0:
-                break
+        for index in ranked[:limit]:
             movie = self._movie_payload(self.movies.iloc[index])
             movie["recommendation_score"] = round(float(scores[index]), 4)
+            reasons = []
+            if collaborative[index] > 0 and method != "content":
+                reasons.append("Có mẫu đánh giá tương tự phim bạn chọn")
+            if content[index] > 0 and method in {"content", "hybrid"}:
+                reasons.append("Có thể loại hoặc thẻ nội dung liên quan")
+            if not seeds:
+                reasons.append("Phim phổ biến trong MovieLens")
+            if fallback:
+                reasons.append("Xếp theo điểm đánh giá có tính đến số lượt chấm")
+            movie["reasons"] = reasons
             results.append(movie)
         return results
+
+    def _diversify(self, ranked, scores, limit):
+        groups = {
+            idx: set(str(self.movies.iloc[idx]["genres"]).split("|")) for idx in ranked
+        }
+        selected = []
+        while ranked and len(selected) < limit:
+            def relevance(idx):
+                overlap = max((len(groups[idx] & groups[pick]) / len(groups[idx] | groups[pick])
+                               for pick in selected), default=0)
+                return 0.7 * scores[idx] - 0.3 * overlap
+
+            best = max(ranked, key=relevance)
+            ranked.remove(best)
+            selected.append(best)
+        return selected
 
     def recommend_for_movie(self, movie_id: int, limit: int = 10):
         if movie_id not in self.movie_to_idx:
             raise KeyError(f"Không tìm thấy movieId={movie_id}.")
-
-        idx = self.movie_to_idx[movie_id]
-        cf = self.item_similarity.getrow(idx).toarray().ravel()
-        content = (self.content_features[idx] @ self.content_features.T).toarray().ravel()
-        score = 0.55 * self._normalize(cf) + 0.45 * self._normalize(content)
-        score[idx] = -1
-        indices = np.argsort(score)[::-1]
-
-        results = []
-        for candidate in indices:
-            if score[candidate] < 0:
-                continue
-            payload = self._movie_payload(self.movies.iloc[candidate])
-            payload["recommendation_score"] = round(float(score[candidate]), 4)
-            results.append(payload)
-            if len(results) >= limit:
-                break
-        return results
+        return self.recommend_from_favorites([movie_id], limit)
 
     @staticmethod
     def _normalize(values):

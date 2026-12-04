@@ -85,7 +85,7 @@ def evaluate(k: int = 10, holdout_fraction: float = 0.2):
         ["timestamp", "movieId"], kind="stable"
     )
     seed_profiles = relevant_train.groupby("userId").tail(5).groupby("userId").movieId.apply(list)
-    methods = ("hybrid", "collaborative", "content", "popularity")
+    methods = ("hybrid", "collaborative", "adjusted", "content", "popularity")
     per_method = {method: [] for method in methods}
     recommended_catalog = {method: set() for method in methods}
     users_evaluated = 0
@@ -102,6 +102,7 @@ def evaluate(k: int = 10, holdout_fraction: float = 0.2):
             rankings = {
                 "hybrid": model.recommend_from_favorites(seeds, k, method="hybrid"),
                 "collaborative": model.recommend_from_favorites(seeds, k, method="collaborative"),
+                "adjusted": model.recommend_from_favorites(seeds, k, method="adjusted"),
                 "content": model.recommend_from_favorites(seeds, k, method="content"),
                 "popularity": [movie for movie in model.popular(k + len(seeds))
                                if movie["movieId"] not in set(seeds)][:k],

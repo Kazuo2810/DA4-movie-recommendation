@@ -99,3 +99,23 @@ Model API `/health` báo phiên bản và checksum của artifact đã nạp khi
 ## 9. Giới hạn
 
 MovieLens latest-small là dữ liệu tĩnh. Người dùng mới hoặc tài khoản chưa có phim yêu thích có thể nhận gợi ý phổ biến. Chất lượng đề xuất phụ thuộc độ thưa của ma trận đánh giá, số tags và lịch sử tương tác.
+
+## Nâng cấp gợi ý cá nhân
+
+Trong **Gợi ý cho tôi**, chọn Hybrid hoặc Adjusted Cosine. Adjusted Cosine trừ
+điểm trung bình của từng người dùng, lấy ứng viên theo cosine, lọc cặp phim có
+dưới 3 người cùng chấm, nhân với `min(số người cùng chấm / 10, 1)` và lưu tối
+đa 20 láng giềng. Chạy workflow train để tạo artifact chứa ma trận mới và báo
+cáo so sánh temporal holdout. Artifact cũ vẫn dùng được với Hybrid.
+
+Mỗi phim có thể được chấm 1–5 sao, đánh dấu đã xem hoặc không quan tâm khi đăng
+nhập. PostgreSQL lưu dữ liệu vào `movie_preferences`. Phim được chấm từ 3 sao
+trở lên cung cấp tín hiệu theo trọng số điểm. Phim đã xem, bị ẩn hoặc chấm
+1–2 sao bị loại khỏi kết quả cá nhân. Dùng nút trên thẻ phim để hoàn tác.
+**Khám phá thêm** xếp hạng lại các ứng viên theo độ phù hợp và mức trùng thể
+loại. Thẻ kết quả hiển thị các tín hiệu đã đóng góp vào gợi ý. Tìm kiếm thử
+tiêu đề gần đúng khi không có kết quả khớp chuỗi.
+
+Triển khai cả Web và Model API để dùng API cá nhân hóa. Chọn release có ma trận
+mới trên Model API bằng bộ biến URL, SHA-256 và version tương ứng. Web tự chạy
+migration 2 khi khởi động và giữ dữ liệu tài khoản, lịch sử và yêu thích.

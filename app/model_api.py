@@ -4,6 +4,7 @@ import hashlib
 import hmac
 import os
 from pathlib import Path
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, FastAPI, Header, HTTPException, Query, Request
 from pydantic import BaseModel, Field
@@ -82,6 +83,27 @@ def get_model():
 
 class FavoriteSeeds(BaseModel):
     movie_ids: list[int] = Field(max_length=5)
+    explore: bool = False
+    method: Literal["hybrid", "adjusted"] = "hybrid"
+
+
+class PersonalizedSeeds(BaseModel):
+    movie_ids: list[int] = Field(max_length=20)
+    weights: dict[int, Annotated[int, Field(ge=1, le=5)]] = Field(default_factory=dict, max_length=20)
+    excluded: list[int] = Field(default_factory=list, max_length=9742)
+    explore: bool = False
+    method: Literal["hybrid", "adjusted"] = "hybrid"
+
+
+@router.post("/api/recommend/personalized")
+def recommend_personalized(seeds: PersonalizedSeeds, limit: int = Query(12, ge=1, le=30)):
+    try:
+        return {"items": get_model().recommend_from_favorites(
+            seeds.movie_ids, limit, method=seeds.method, weights=seeds.weights,
+            excluded=seeds.excluded, explore=seeds.explore,
+        )}
+    except ValueError as exc:
+        raise HTTPException(409, str(exc)) from exc
 
 
 @router.get("/api/recommend/user/{user_id}")

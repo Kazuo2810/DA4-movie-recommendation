@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
+from typing import Literal
 
 import httpx
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
@@ -11,7 +12,7 @@ from fastapi.staticfiles import StaticFiles
 
 from .model_api import get_model
 from . import model_api
-from . import auth, database, favorites, history
+from . import auth, database, favorites, history, preferences
 
 ROOT = Path(__file__).resolve().parents[1]
 STATIC = ROOT / "static"
@@ -44,6 +45,8 @@ async def model_request(path, *, method="GET", params=None, payload=None):
         raise HTTPException(503, "API mô hình chưa phản hồi.") from exc
     if result.status_code >= 500:
         raise HTTPException(502, "API mô hình đang gặp lỗi.")
+    if path == "/api/recommend/personalized" and result.status_code in (404, 409):
+        raise HTTPException(503, "Model API chưa có phiên bản hỗ trợ chế độ gợi ý này.")
     if not 200 <= result.status_code < 300:
         raise HTTPException(result.status_code if 400 <= result.status_code < 500 else 502,
                             "API mô hình từ chối yêu cầu.")
@@ -228,3 +231,38 @@ async def add_favorite(movie_id: int, user=Depends(auth.current_user)):
 def remove_favorite(movie_id: int, user=Depends(auth.current_user)):
     favorites.remove(user["id"], movie_id)
     return {"ok": True}
+
+
+@app.get("/api/preferences", dependencies=[Depends(favorites_enabled)])
+def list_preferences(response: Response, user=Depends(auth.current_user)):
+    response.headers["Cache-Control"] = "private, no-store"
+    return {"items": preferences.get(user["id"])}
+
+
+@app.put("/api/preferences/{movie_id}", dependencies=[Depends(auth.browser_write), Depends(favorites_enabled)])
+async def save_preference(movie_id: int, feedback: preferences.Feedback, user=Depends(auth.current_user)):
+    if feedback.action != "rating" and feedback.value > 1:
+        raise HTTPException(422, "Trạng thái phim chỉ nhận giá trị 0 hoặc 1.")
+    await movie_details(movie_id)
+    await run_in_threadpool(preferences.save, user["id"], movie_id, feedback)
+    return {"ok": True}
+
+
+@app.get("/api/recommend/personalized", dependencies=[Depends(favorites_enabled)])
+async def personalized(response: Response, explore: bool = False,
+                       method: Literal["hybrid", "adjusted"] = "hybrid",
+                       user=Depends(auth.current_user)):
+    response.headers["Cache-Control"] = "private, no-store"
+    profile = await run_in_threadpool(preferences.profile, user["id"])
+    profile.update(explore=explore, method=method)
+    if MODEL_API_URL:
+        return await model_request("/api/recommend/personalized", method="POST", payload=profile)
+    return model_api.recommend_personalized(model_api.PersonalizedSeeds(**profile), limit=12)
+
+
+@app.post("/api/recommend/discover")
+async def discover_recommendations(seeds: model_api.FavoriteSeeds):
+    seeds = model_api.PersonalizedSeeds(movie_ids=seeds.movie_ids, method=seeds.method, explore=seeds.explore)
+    if MODEL_API_URL:
+        return await model_request("/api/recommend/personalized", method="POST", payload=seeds.model_dump(mode="json"))
+    return model_api.recommend_personalized(seeds, limit=12)

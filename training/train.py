@@ -7,6 +7,7 @@ import io
 import os
 
 import joblib
+from .adjusted import adjusted_similarity
 import numpy as np
 import pandas as pd
 from scipy.sparse import csr_matrix
@@ -138,6 +139,7 @@ def main(ratings_data=None, artifact_dir=ARTIFACT_DIR):
         "movies": movies,
         "user_item": user_item,
         "item_similarity": item_similarity,
+        "adjusted_similarity": adjusted_similarity(user_item),
         "content_features": content_features,
         "movie_to_idx": movie_to_idx,
         "user_to_idx": user_to_idx,

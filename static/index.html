@@ -124,7 +124,7 @@ footer a {color:var(--accent);}
 <div><h2>Gợi ý theo hồ sơ mẫu MovieLens</h2><p class="muted">Nhập userId có trong MovieLens (1–610).</p><div class="controls"><input id="userId" type="number" min="1" max="610" value="1" placeholder="Ví dụ: 1"><button onclick="recommendUser()">Gợi ý phim</button></div></div>
 </section>
 
-<section class="panel" id="favorites"><h2>Gợi ý cho tôi</h2><p class="muted" id="favoriteMode"></p><div id="favoriteMovies"></div><button id="suggestFavorites" class="secondary" type="button">Xem gợi ý từ phim yêu thích</button><p id="favoriteStatus" role="status"></p></section>
+<section class="panel" id="favorites"><h2>Gợi ý cho tôi</h2><p class="muted" id="favoriteMode"></p><div id="favoriteMovies"></div><label for="suggestMethod">Cách gợi ý</label> <select id="suggestMethod"><option value="hybrid">Hybrid</option><option value="adjusted">Adjusted Cosine</option></select> <button id="suggestFavorites" class="secondary" type="button">Xem gợi ý cho tôi</button> <button id="exploreFavorites" class="secondary" type="button">Khám phá thêm</button><p id="favoriteStatus" role="status"></p></section>
 <section id="discover" class="panel" style="margin-top:18px">
  <h2 id="catalogHeading">Khám phá phim</h2>
  <form class="catalog-controls" id="catalogFilters">
@@ -175,6 +175,7 @@ const favoriteKey = "da4.favoriteMovies";
 let guestFavorites = [];
 let accountFavorites = [];
 let account = null;
+const preferences = new Map();
 let changing = true;
 const activeFavorites = () => account ? accountFavorites : guestFavorites;
 try {
@@ -220,6 +221,55 @@ function moviePoster(movie) {
  return poster;
 }
 
+function preferenceControls(movie) {
+ const controls = document.createElement("div");
+ const status = document.createElement("small");
+ status.setAttribute("role", "status");
+ const stars = document.createElement("select");
+ stars.setAttribute("aria-label", "Chấm sao cho " + movie.title);
+ for (let value = 0; value <= 5; value++) {
+  stars.add(new Option(value ? value + " sao" : "Chưa chấm sao", value));
+ }
+ const buttons = Object.fromEntries(["watched", "hidden"].map(action => {
+  const button = document.createElement("button");
+  button.className = "secondary";
+  button.type = "button";
+  button.onclick = () => save(action, preferences.get(movie.movieId)?.[action] ? 0 : 1);
+  return [action, button];
+ }));
+ function sync() {
+  const row = preferences.get(movie.movieId) || {};
+  stars.value = row.rating || 0;
+  buttons.watched.textContent = row.watched ? "Bỏ đánh dấu đã xem" : "Đã xem";
+  buttons.hidden.textContent = row.hidden ? "Hiện lại phim" : "Không quan tâm";
+ }
+ async function save(action, value) {
+  await accountRestored;
+  if (!account) {
+   sync();
+   status.textContent = "Đăng nhập để lưu phản hồi.";
+   return;
+  }
+  const fields = [stars, ...Object.values(buttons)];
+  fields.forEach(field => field.disabled = true);
+  try {
+   await api("/api/preferences/" + movie.movieId, "PUT", {action, value});
+   const row = preferences.get(movie.movieId) || {};
+   preferences.set(movie.movieId, {...row, [action]: action === "rating" ? value : Boolean(value)});
+   status.textContent = "Đã lưu phản hồi.";
+  } catch (error) {
+   status.textContent = error.message;
+  } finally {
+   sync();
+   fields.forEach(field => field.disabled = false);
+  }
+ }
+ stars.onchange = () => save("rating", Number(stars.value));
+ controls.append(stars, buttons.watched, buttons.hidden, status);
+ sync();
+ return controls;
+}
+
 function render(items, target = "results") {
  const root = $(target);
  root.replaceChildren();
@@ -252,6 +302,13 @@ function render(items, target = "results") {
   favorite.textContent = "Lưu yêu thích";
   favorite.onclick = () => updateFavorite(movie, true);
   card.append(moviePoster(movie), title, genres, rating, similar, favorite);
+  if (movie.reasons?.length) {
+   const reason = document.createElement("p");
+   reason.className = "muted";
+   reason.textContent = "Vì sao gợi ý? " + movie.reasons.join(" · ");
+   card.append(reason);
+  }
+  card.append(preferenceControls(movie));
   root.append(card);
  }
 }
@@ -267,7 +324,7 @@ function showFavorites() {
   remove.onclick = () => updateFavorite(movie, false);
   root.append(remove);
  }
- $("suggestFavorites").disabled = !films.length;
+ $("suggestFavorites").disabled = !account && !films.length;
  $("favoriteMode").textContent = account ?
   "Lưu tối đa 5 phim vào tài khoản." : "Khách có thể lưu tối đa 5 phim trên trình duyệt này.";
 }
@@ -316,6 +373,7 @@ async function restoreAccount() {
   showAccount();
   await loadAccountHistory();
   await loadAccountFavorites();
+  for (const row of (await api("/api/preferences")).items) preferences.set(row.movie_id, row);
  } catch (error) {
   if (error.status !== 401) $("favoriteStatus").textContent = error.message;
  } finally {
@@ -328,24 +386,28 @@ $("logoutButton").onclick = () => {
  window.location.assign("/oauth/logout");
 };
 
-$("suggestFavorites").onclick = async () => {
+async function suggest(explore) {
+ await accountRestored;
  const owner = account;
  const films = [...activeFavorites()];
  $("favoriteStatus").textContent = "Đang tải gợi ý…";
  try {
-  const result = await api("/api/recommend/favorites", "POST", {
-   movie_ids: films.map(movie => movie.movieId)
-  });
+  const method = $("suggestMethod").value;
+  const result = owner
+   ? await api("/api/recommend/personalized?" + new URLSearchParams({method, explore}))
+   : await api("/api/recommend/discover", "POST", {movie_ids: films.map(movie => movie.movieId), method, explore});
   if (owner !== account) return;
-  $("resultTitle").textContent = "Gợi ý cho tôi";
+  $("resultTitle").textContent = explore ? "Khám phá thêm" : "Gợi ý cho tôi";
   openPage("recommendations");
   render(result.items);
-  recordHistory({type: "favorites", label: films.map(movie => movie.title).join(", ").slice(0, 300), items: result.items});
+  recordHistory({type: "favorites", label: explore ? "Khám phá thêm" : "Gợi ý cá nhân", items: result.items});
   $("favoriteStatus").textContent = "";
  } catch (error) {
   $("favoriteStatus").textContent = error.message;
  }
-};
+}
+$("suggestFavorites").onclick = () => suggest(false);
+$("exploreFavorites").onclick = () => suggest(true);
 showAccount();
 const accountRestored = restoreAccount();
 

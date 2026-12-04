@@ -2,7 +2,7 @@ import os
 
 import pytest
 
-from app import database, favorites
+from app import database, favorites, preferences
 
 
 @pytest.mark.skipif(not os.getenv("DA4_TEST_DATABASE_URL"), reason="Requires disposable PostgreSQL")
@@ -29,5 +29,11 @@ def test_legacy_favorites_survive_pooled_migration(monkeypatch):
         favorites.remove("alice", 42)
         assert favorites.list_ids("bob") == [42]
         assert favorites.list_ids("alice") == []
+        preferences.save("alice", 42, preferences.Feedback(action="rating", value=5))
+        preferences.save("alice", 42, preferences.Feedback(action="watched", value=1))
+        assert preferences.profile("alice") == {"movie_ids": [42], "weights": {42: 5}, "excluded": [42]}
+        assert preferences.get("bob") == []
+        preferences.save("alice", 42, preferences.Feedback(action="watched", value=0))
+        assert preferences.profile("alice")["excluded"] == []
     finally:
         database.close_pool()

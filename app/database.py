@@ -50,10 +50,30 @@ def initialize():
                 version integer PRIMARY KEY
             )
         """)
-        if db.execute("SELECT 1 FROM da4_schema_migrations WHERE version = 1").fetchone():
-            return
-        _migrate_accounts(db)
-        db.execute("INSERT INTO da4_schema_migrations (version) VALUES (1)")
+        for version, migration in ((1, _migrate_accounts), (2, _migrate_preferences)):
+            if not db.execute(
+                "SELECT 1 FROM da4_schema_migrations WHERE version = %s", (version,)
+            ).fetchone():
+                migration(db)
+                db.execute("INSERT INTO da4_schema_migrations (version) VALUES (%s)", (version,))
+
+
+def _migrate_preferences(db):
+    db.execute("""
+        CREATE TABLE movie_preferences (
+            da4_user_id bigint NOT NULL REFERENCES da4_users(id),
+            movie_id bigint NOT NULL,
+            rating smallint CHECK (rating BETWEEN 1 AND 5),
+            watched boolean NOT NULL DEFAULT false,
+            hidden boolean NOT NULL DEFAULT false,
+            updated_at timestamptz NOT NULL DEFAULT now(),
+            PRIMARY KEY (da4_user_id, movie_id)
+        )
+    """)
+    db.execute("""
+        CREATE INDEX movie_preferences_recent
+        ON movie_preferences (da4_user_id, updated_at DESC, movie_id)
+    """)
 
 
 def _migrate_accounts(db):
@@ -112,7 +132,8 @@ def check():
                 SELECT
                     to_regclass('public.da4_users') IS NOT NULL,
                     to_regclass('public.movie_favorites') IS NOT NULL,
-                    to_regclass('public.movie_activity') IS NOT NULL
+                    to_regclass('public.movie_activity') IS NOT NULL,
+                    to_regclass('public.movie_preferences') IS NOT NULL
             """).fetchone()
         return {"status": "ok" if all(tables) else "schema_missing"}
     except Exception:
