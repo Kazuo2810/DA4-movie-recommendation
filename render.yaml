@@ -3,11 +3,11 @@ services:
     name: DA4-movie-recommendation
     runtime: python
     plan: free
-    buildCommand: pip install -r requirements.txt
+    buildCommand: pip install -r requirements-web.txt
     startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /health
     buildFilter:
-      paths: [app/**, static/**, requirements.txt]
+      paths: [app/**, static/**, requirements-web.txt, render.yaml]
     envVars:
       - key: DA4_MODEL_API_URL
         value: https://da4-movie-model-api.onrender.com
@@ -16,6 +16,6 @@ services:
     runtime: python
     plan: free
     autoDeployTrigger: off
-    buildCommand: pip install -r requirements.txt
+    buildCommand: pip install -r requirements-model.txt
     startCommand: python -m training.fetch_artifact && uvicorn app.model_api:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /health

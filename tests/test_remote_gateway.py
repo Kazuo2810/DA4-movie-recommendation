@@ -8,7 +8,6 @@ from app import main, model_api
 def remote(monkeypatch):
     monkeypatch.setattr(main, 'MODEL_API_URL', 'https://model.example')
     monkeypatch.setenv('DA4_MODEL_API_TOKEN', 'gateway-test-token')
-    monkeypatch.setattr(main.favorites, 'initialize', lambda: None)
     def forbidden():
         raise AssertionError('Remote web must not load artifacts')
     monkeypatch.setattr(main, 'get_model', forbidden)
@@ -108,5 +107,19 @@ def test_favorites_uses_one_batch_request(remote, monkeypatch):
         assert calls[0][0] == "POST"
         assert calls[0][1].endswith("/api/movies/batch")
         assert calls[0][2]["json"] == {"movie_ids": [42, 43]}
+    finally:
+        main.app.dependency_overrides.clear()
+
+
+def test_empty_favorites_do_not_call_model(remote, monkeypatch):
+    monkeypatch.setattr(main.favorites, "list_ids", lambda owner: [])
+    main.app.dependency_overrides[main.auth.current_user] = lambda: {"id": "alice"}
+    main.app.dependency_overrides[main.favorites_enabled] = lambda: None
+    calls = upstream(monkeypatch, error=httpx.ConnectError("offline"))
+    try:
+        response = remote.get("/api/favorites")
+        assert response.status_code == 200
+        assert response.json() == {"items": []}
+        assert calls == []
     finally:
         main.app.dependency_overrides.clear()

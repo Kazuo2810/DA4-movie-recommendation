@@ -5,11 +5,8 @@ import hmac
 import os
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, FastAPI, Header, HTTPException, Query
+from fastapi import APIRouter, Depends, FastAPI, Header, HTTPException, Query, Request
 from pydantic import BaseModel, Field
-
-from .recommender import MovieRecommender
-
 
 def require_service_auth(x_model_api_key: str = Header(default="", alias="X-Model-API-Key")):
     expected = os.getenv("MODEL_API_TOKEN", "").strip()
@@ -69,13 +66,18 @@ def movie_details(movie_id: int):
     return model.movie_details(movie_id)
 
 
-@lru_cache(maxsize=1)
-def get_model():
-    artifact_path = Path(os.getenv(
+def artifact_path():
+    return Path(os.getenv(
         "MODEL_ARTIFACT_PATH",
         str(Path(__file__).resolve().parents[1] / "artifacts/movie_recommender.joblib"),
     ))
-    return MovieRecommender(artifact_path)
+
+
+@lru_cache(maxsize=1)
+def get_model():
+    from .recommender import MovieRecommender
+
+    return MovieRecommender(artifact_path())
 
 
 class FavoriteSeeds(BaseModel):
@@ -105,8 +107,21 @@ def recommend_favorites(seeds: FavoriteSeeds, limit: int = Query(12, ge=1, le=30
 
 @asynccontextmanager
 async def lifespan(app):
-    get_model()
-    yield
+    model = get_model()
+    with artifact_path().open("rb") as stream:
+        digest = hashlib.file_digest(stream, "sha256").hexdigest()
+    app.state.model_health = {
+        "status": "ok",
+        "model_loaded": True,
+        "service": "da4-movie-model",
+        "model_version": os.getenv("MODEL_VERSION", "bundled"),
+        "artifact_sha256": digest,
+        "catalog_size": len(model.movies),
+    }
+    try:
+        yield
+    finally:
+        app.state.model_health = None
 
 
 app = FastAPI(title="DA4 Movie Model API", lifespan=lifespan)
@@ -114,22 +129,9 @@ app.include_router(router)
 
 
 @app.get("/health")
-def health():
-    """Readiness probe: model must load and the selected artifact must be readable."""
-    try:
-        model = get_model()
-        artifact_path = Path(os.getenv(
-            "MODEL_ARTIFACT_PATH",
-            str(Path(__file__).resolve().parents[1] / "artifacts/movie_recommender.joblib"),
-        ))
-        digest = hashlib.sha256(artifact_path.read_bytes()).hexdigest()
-        return {
-            "status": "ok",
-            "model_loaded": True,
-            "service": "da4-movie-model",
-            "model_version": os.getenv("MODEL_VERSION", "bundled"),
-            "artifact_sha256": digest,
-            "catalog_size": len(model.movies),
-        }
-    except Exception:
-        raise HTTPException(status_code=503, detail="Model artifact is unavailable or invalid.") from None
+def health(request: Request):
+    """Report the artifact loaded into memory at startup."""
+    metadata = getattr(request.app.state, "model_health", None)
+    if metadata is None:
+        raise HTTPException(status_code=503, detail="Model artifact is unavailable or invalid.")
+    return metadata

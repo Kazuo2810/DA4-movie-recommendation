@@ -6,7 +6,7 @@ on:
     paths:
       - '.github/workflows/train-artifacts.yml'
       - 'training/**'
-      - 'requirements.txt'
+      - 'requirements-model.txt'
 permissions:
   contents: write
 concurrency:
@@ -23,7 +23,7 @@ jobs:
         with:
           python-version: '3.12'
           cache: pip
-      - run: python -m pip install -r requirements.txt
+      - run: python -m pip install -r requirements-model.txt
       - name: Train final artifact
         run: python -m training.train
       - name: Evaluate with temporal multi-positive holdout
