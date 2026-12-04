@@ -119,3 +119,5 @@ tiêu đề gần đúng khi không có kết quả khớp chuỗi.
 Triển khai cả Web và Model API để dùng API cá nhân hóa. Chọn release có ma trận
 mới trên Model API bằng bộ biến URL, SHA-256 và version tương ứng. Web tự chạy
 migration 2 khi khởi động và giữ dữ liệu tài khoản, lịch sử và yêu thích.
+
+CI huấn luyện dùng [bản sao MovieLens Latest Small cố định](https://github.com/smanihwr/ml-latest-small/tree/ba3cd91761e54faa64483456b619d1a1f4d70971) để tái lập dữ liệu khi máy chủ tải GroupLens không phản hồi.

@@ -24,6 +24,14 @@ jobs:
           python-version: '3.12'
           cache: pip
       - run: python -m pip install -r requirements-model.txt
+      - name: Prepare pinned MovieLens snapshot
+        run: |
+          git init --quiet data/ml-latest-small
+          git -C data/ml-latest-small fetch --depth=1 https://github.com/smanihwr/ml-latest-small.git ba3cd91761e54faa64483456b619d1a1f4d70971
+          git -C data/ml-latest-small checkout --quiet --detach FETCH_HEAD
+          test "$(wc -l < data/ml-latest-small/ratings.csv)" -eq 100837
+          test "$(wc -l < data/ml-latest-small/movies.csv)" -eq 9743
+          test "$(wc -l < data/ml-latest-small/tags.csv)" -eq 3684
       - name: Train final artifact
         run: python -m training.train
       - name: Evaluate with temporal multi-positive holdout
