@@ -54,12 +54,14 @@ So sánh Hybrid, Collaborative, Content và Popularity baseline bằng Precision
 - `app/main.py`: Web Application, điều phối API, health check, yêu thích.
 - `app/model_api.py`: Model API độc lập, chỉ nhận mã phim.
 - `app/auth.py`: OAuth Authorization Code + PKCE và xác minh phiên Shared Auth.
-- `app/favorites.py`: PostgreSQL, ánh xạ issuer + subject và danh sách yêu thích.
+- `app/database.py`: pool PostgreSQL, migration và kiểm tra trạng thái.
+- `app/favorites.py`: ánh xạ issuer + subject và danh sách yêu thích.
 - `app/history.py`: lịch sử hoạt động theo tài khoản.
 - `training/train.py`: tải dữ liệu, huấn luyện và xuất artifact.
 - `training/evaluate.py`: temporal evaluation.
 - `training/fetch_artifact.py`: tải artifact release và xác minh SHA-256.
 - `docs/DA4_REPORT.md`: báo cáo học thuật.
+- `docs/DA4_REQUIREMENTS.md`: đối chiếu yêu cầu, minh chứng và kiểm chứng triển khai.
 - `docs/DA4_ARCHITECTURE.md`: sơ đồ kiến trúc và luồng dữ liệu.
 
 ## 6. API
@@ -87,12 +89,12 @@ Khách chưa đăng nhập lưu dữ liệu cục bộ trên trình duyệt. Ng�
 
 Hai dịch vụ độc lập:
 
-- Web: `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
-- Model API: `python -m training.fetch_artifact && uvicorn app.model_api:app --host 0.0.0.0 --port $PORT`
+- Web cài `requirements-web.txt`: `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
+- Model API cài `requirements-model.txt`: `python -m training.fetch_artifact && uvicorn app.model_api:app --host 0.0.0.0 --port $PORT`
 
 Web cần cấu hình `DA4_MODEL_API_URL`, `DA4_MODEL_API_TOKEN`, `DA4_DATABASE_URL`, cùng các biến OAuth trong `.env.example`. Model API cần `MODEL_API_TOKEN`, `MODEL_ARTIFACT_URL`, `MODEL_ARTIFACT_SHA256` và tùy chọn `MODEL_ARTIFACT_PATH`, `MODEL_VERSION`.
 
-Model API `/health` xác nhận artifact có thể nạp và tính checksum. Web `/health` gọi Model API bằng service credential và kiểm tra ba bảng DA4 trong PostgreSQL. Trạng thái `degraded` cho biết một phụ thuộc chưa sẵn sàng.
+Model API `/health` báo phiên bản và checksum của artifact đã nạp khi khởi động. Web `/health` gọi Model API bằng service credential và kiểm tra ba bảng DA4 trong PostgreSQL. Trạng thái `degraded` cho biết một phụ thuộc chưa sẵn sàng.
 
 ## 9. Giới hạn
 

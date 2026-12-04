@@ -6,11 +6,12 @@ from pathlib import Path
 import httpx
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
 from fastapi.responses import HTMLResponse
+from starlette.concurrency import run_in_threadpool
 from fastapi.staticfiles import StaticFiles
 
 from .model_api import get_model
 from . import model_api
-from . import auth, favorites, history
+from . import auth, database, favorites, history
 
 ROOT = Path(__file__).resolve().parents[1]
 STATIC = ROOT / "static"
@@ -99,14 +100,21 @@ recommender = None
 def load_model():
     global recommender
     recommender = None if MODEL_API_URL else get_model()
-    favorites.initialize()
-    history.initialize()
+    database.open_pool()
+    try:
+        database.initialize()
+    except Exception:
+        database.close_pool()
+        raise
     app.state.model_client = httpx.AsyncClient(timeout=httpx.Timeout(55, connect=5))
 
 
 @app.on_event("shutdown")
 async def close_clients():
-    await app.state.model_client.aclose()
+    try:
+        await app.state.model_client.aclose()
+    finally:
+        await run_in_threadpool(database.close_pool)
 
 
 @app.get("/", response_class=HTMLResponse)
@@ -133,24 +141,8 @@ async def health():
         model_ok = recommender is not None
         model_check = {"status": "ok" if model_ok else "unhealthy", "mode": "local"}
 
-    database_check = {"status": "not_configured"}
-    database_ok = False
-    if os.getenv("DA4_DATABASE_URL", "").strip():
-        try:
-            with favorites.connect() as db:
-                tables = db.execute("""
-                    SELECT
-                        to_regclass('public.da4_users') IS NOT NULL,
-                        to_regclass('public.movie_favorites') IS NOT NULL,
-                        to_regclass('public.movie_activity') IS NOT NULL
-                """).fetchone()
-            database_ok = all(tables)
-            database_check = {
-                "status": "ok" if database_ok else "schema_missing",
-                "required_tables": ["da4_users", "movie_favorites", "movie_activity"],
-            }
-        except Exception:
-            database_check = {"status": "unreachable"}
+    database_check = await run_in_threadpool(database.check)
+    database_ok = database_check["status"] == "ok"
     ready = model_ok and database_ok
     return {
         "status": "ok" if ready else "degraded",
@@ -204,14 +196,16 @@ async def movie_details(movie_id):
 
 
 def favorites_enabled():
-    if not os.getenv("DA4_DATABASE_URL", "").strip():
+    if not database.configured():
         raise HTTPException(503, "DA4 chưa được cấu hình PostgreSQL.")
 
 
 @app.get("/api/favorites", dependencies=[Depends(favorites_enabled)])
 async def list_favorites(response: Response, user=Depends(auth.current_user)):
     response.headers["Cache-Control"] = "private, no-store"
-    movie_ids = favorites.list_ids(user["id"])
+    movie_ids = await run_in_threadpool(favorites.list_ids, user["id"])
+    if not movie_ids:
+        return {"items": []}
     if MODEL_API_URL:
         return await model_request("/api/movies/batch", method="POST",
                                    payload={"movie_ids": movie_ids})
@@ -224,7 +218,7 @@ async def list_favorites(response: Response, user=Depends(auth.current_user)):
 async def add_favorite(movie_id: int, user=Depends(auth.current_user)):
     await movie_details(movie_id)
     try:
-        favorites.add(user["id"], movie_id)
+        await run_in_threadpool(favorites.add, user["id"], movie_id)
     except favorites.FavoritesFull as exc:
         raise HTTPException(409, "Bạn có thể lưu tối đa 5 phim yêu thích.") from exc
     return {"ok": True}
