@@ -102,6 +102,7 @@ footer a {color:var(--accent);}
    <details id="accountMenu"><summary class="site-action" id="accountMenuLabel">Đăng nhập</summary><section class="panel account-popover"><h2>Tài khoản DA4</h2>
 <a id="loginForm" class="site-action" href="/oauth/login">Đăng nhập bằng Shared Auth</a>
 <button id="logoutButton" type="button" class="secondary" hidden>Đăng xuất</button>
+<a id="adminLink" class="site-action" href="/admin" hidden>Quản trị</a>
 <p id="accountStatus" role="status"></p></section></details>
   </nav>
  </div>
@@ -362,6 +363,7 @@ function showAccount() {
  $("accountMenuLabel").textContent = account ? "Tài khoản" : "Đăng nhập";
  $("loginForm").hidden = Boolean(account);
  $("logoutButton").hidden = !account;
+ $("adminLink").hidden = account?.is_admin !== true;
  $("accountStatus").textContent = account ? "Đã đăng nhập: " + account.name : "";
  $("favoriteStatus").textContent = "";
  showFavorites();

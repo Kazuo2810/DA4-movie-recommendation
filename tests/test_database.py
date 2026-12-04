@@ -1,4 +1,5 @@
 import os
+from uuid import uuid4
 
 import pytest
 
@@ -35,5 +36,17 @@ def test_legacy_favorites_survive_pooled_migration(monkeypatch):
         assert preferences.get("bob") == []
         preferences.save("alice", 42, preferences.Feedback(action="watched", value=0))
         assert preferences.profile("alice")["excluded"] == []
+        from app.admin import delete_selected
+
+        event = uuid4()
+        with database.connect() as db:
+            alice = favorites.user_id(db, "alice")
+            bob = favorites.user_id(db, "bob")
+            db.execute("""
+                INSERT INTO movie_activity (da4_user_id, event_id, payload)
+                VALUES (%s, %s, '{}'::jsonb), (%s, %s, '{}'::jsonb)
+            """, (alice, event, bob, event))
+            assert delete_selected(db, {(alice, event)}) == 1
+            assert db.execute("SELECT da4_user_id FROM movie_activity").fetchall() == [(bob,)]
     finally:
         database.close_pool()

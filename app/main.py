@@ -12,7 +12,7 @@ from fastapi.staticfiles import StaticFiles
 
 from .model_api import get_model
 from . import model_api
-from . import auth, database, favorites, history, preferences
+from . import admin, auth, database, favorites, history, preferences
 
 ROOT = Path(__file__).resolve().parents[1]
 STATIC = ROOT / "static"
@@ -26,6 +26,7 @@ app = FastAPI(
 app.include_router(history.router)
 app.include_router(auth.router)
 app.include_router(auth.oauth_router)
+app.include_router(admin.router)
 MODEL_API_URL = os.getenv("DA4_MODEL_API_URL", "").rstrip("/")
 
 

@@ -156,13 +156,21 @@ async def current_user(request: Request, response: Response):
         claims = result.json()
     except ValueError:
         raise HTTPException(502, "Shared Auth trả về dữ liệu phiên không hợp lệ.") from None
-    if not claims.get("active"):
+    if not isinstance(claims, dict):
+        raise HTTPException(502, "Shared Auth trả về dữ liệu phiên không hợp lệ.")
+    if claims.get("active") is not True:
         response.delete_cookie(COOKIE, path="/", secure=_secure(), httponly=True, samesite="lax")
         raise HTTPException(401, "Phiên DA4 đã hết hạn hoặc bị thu hồi.")
     scopes = claims.get("scope", [])
-    if claims.get("client_id") != client_id or required_scope not in scopes:
+    if isinstance(scopes, str):
+        scopes = scopes.split()
+    if not isinstance(scopes, list) or claims.get("client_id") != client_id or required_scope not in scopes:
         raise HTTPException(403, "Tài khoản chưa được cấp quyền DA4.")
-    return {"id": claims["sub"], "name": claims.get("name") or claims.get("username") or "Tài khoản DA4"}
+    subject = claims.get("sub")
+    if not isinstance(subject, str) or not subject:
+        raise HTTPException(502, "Shared Auth không trả về danh tính hợp lệ.")
+    return {"id": subject, "name": claims.get("name") or claims.get("username") or "Tài khoản DA4",
+            "is_admin": claims.get("is_admin") is True}
 
 
 @router.get("/me")

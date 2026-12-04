@@ -121,3 +121,10 @@ mới trên Model API bằng bộ biến URL, SHA-256 và version tương ứng.
 migration 2 khi khởi động và giữ dữ liệu tài khoản, lịch sử và yêu thích.
 
 CI huấn luyện dùng [bản sao MovieLens Latest Small cố định](https://github.com/smanihwr/ml-latest-small/tree/ba3cd91761e54faa64483456b619d1a1f4d70971) để tái lập dữ liệu khi máy chủ tải GroupLens không phản hồi.
+
+## Quản trị
+
+Mở `/admin` bằng tài khoản có quyền quản trị trong Shared Auth. Trang dùng
+danh sách tài khoản trung tâm và cho lọc lịch sử DA4 theo ID Shared Auth, loại
+hoạt động và ngày UTC. Chỉ bản ghi lịch sử người dùng được chọn mới bị xóa sau
+khi xác nhận. PostgreSQL rollback toàn bộ lô nếu bất kỳ bản ghi nào đã mất.
