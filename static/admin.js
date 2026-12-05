@@ -1,19 +1,26 @@
 const $ = id => document.getElementById(id);
-const da3 = document.body.dataset.project === "DA3";
 const paging = {users: {page: 1, request: 0}, logs: {page: 1, request: 0}};
 let canDelete = false;
 let deleting = false;
+const rowChecks = [];
+let selectAll;
 const picked = new Map();
 const usersColumns = [["id", "ID Shared Auth"], ["username", "Tài khoản"], ["name", "Họ tên"],
  ["is_admin", "Quản trị"], ["created_at", "Ngày tạo"]];
-const logColumns = da3
- ? [["station", "Trạm"], ["forecast_time", "Giờ mục tiêu"], ["model_version", "Mô hình"],
-    ["predicted_pm25", "Dự báo PM2.5"], ["observed_pm25", "PM2.5 tại giờ nguồn"]]
- : [["created_at", "Thời điểm UTC"], ["user_id", "ID Shared Auth"], ["activity", "Hoạt động"], ["label", "Nội dung"]];
-const activityNames = {search: "Tìm phim", movie: "Phim tương tự", user: "Hồ sơ MovieLens", favorites: "Gợi ý cá nhân"};
+const logColumns = [["created_at", "Thời điểm"], ["user_id", "ID Shared Auth"],
+ ["activity", "Hoạt động"], ["label", "Nội dung"], ["method", "Thuật toán"]];
+const activityNames = {selection: "Phim đã chọn", search: "Tìm phim", movie: "Phim tương tự", user: "Hồ sơ MovieLens", favorites: "Gợi ý cá nhân"};
 
 function format(key, value) {
  if (value == null) return "—";
+ if (["created_at", "forecast_time", "observation_time"].includes(key)) {
+  const raw = String(value);
+  const timestamp = /(?:Z|[+-]\d{2}:\d{2})$/.test(raw) ? raw : raw.replace(" ", "T") + "Z";
+  const date = new Date(timestamp);
+  return Number.isNaN(+date) ? raw : date.toLocaleString("vi-VN", {timeZone: "Asia/Ho_Chi_Minh"});
+ }
+ if (key === "is_admin") return value ? "Quản trị" : "Người dùng";
+ if (key === "method") return {hybrid: "Hybrid", adjusted: "Adjusted Cosine"}[value] || value;
  if (key === "activity") return activityNames[value] || value;
  if (typeof value === "boolean") return value ? "Có" : "Không";
  if (typeof value === "number" && key.endsWith("pm25")) return value.toFixed(1);
@@ -30,6 +37,13 @@ async function request(url, options) {
 
 function updateDelete() {
  $("delete-logs").disabled = deleting || !canDelete || !picked.size;
+ $("selection-count").textContent = "Đã chọn " + picked.size + " / " + rowChecks.length + " bản ghi trên trang";
+ for (const {box} of rowChecks) box.disabled = deleting;
+ if (selectAll) {
+  selectAll.disabled = deleting || !rowChecks.length;
+  selectAll.checked = rowChecks.length > 0 && picked.size === rowChecks.length;
+  selectAll.indeterminate = picked.size > 0 && picked.size < rowChecks.length;
+ }
 }
 
 function render(kind, rows) {
@@ -43,28 +57,41 @@ function render(kind, rows) {
   cell.textContent = label;
   head.append(cell);
  }
+ if (kind === "logs" && canDelete) {
+  selectAll = document.createElement("input");
+  selectAll.type = "checkbox";
+  selectAll.setAttribute("aria-label", "Chọn tất cả bản ghi trên trang");
+  selectAll.onchange = () => {
+   picked.clear();
+   for (const {box, key, reference} of rowChecks) {
+    box.checked = selectAll.checked;
+    if (box.checked) picked.set(key, reference);
+   }
+   updateDelete();
+  };
+  head.cells[0].replaceChildren(selectAll, " Chọn tất cả");
+ }
  const body = table.createTBody();
  for (const item of rows) {
   const row = body.insertRow();
   if (kind === "logs" && canDelete) {
-   const reference = da3
-    ? {station: item.station, forecast_time: item.forecast_time, model_version: item.model_version}
-    : {da4_user_id: item.da4_user_id, event_id: item.event_id};
+   const reference = {da4_user_id: item.da4_user_id, event_id: item.event_id};
    const key = JSON.stringify(reference);
    const box = document.createElement("input");
    box.type = "checkbox";
-   box.setAttribute("aria-label", "Chọn bản ghi " + (item.event_id || item.station + " " + item.forecast_time));
+   box.setAttribute("aria-label", "Chọn bản ghi " + item.event_id);
    box.onchange = () => {
     if (box.checked) picked.set(key, reference);
     else picked.delete(key);
     updateDelete();
    };
+   rowChecks.push({box, key, reference});
    row.insertCell().append(box);
   }
   for (const [key] of columns) {
    const cell = row.insertCell();
    cell.textContent = format(key, item[key]);
-   if (!da3 && kind === "users" && key === "id" && item.id) {
+   if (kind === "users" && key === "id" && item.id) {
     const button = document.createElement("button");
     button.type = "button";
     button.textContent = "Xem lịch sử";
@@ -83,6 +110,8 @@ async function load(kind, page) {
  const revision = ++state.request;
  if (kind === "logs") {
   picked.clear();
+  rowChecks.length = 0;
+  selectAll = undefined;
   canDelete = false;
   updateDelete();
  }
@@ -100,6 +129,7 @@ async function load(kind, page) {
   state.page = page;
   if (kind === "logs") canDelete = data.can_delete === true;
   render(kind, data.items);
+  if (kind === "logs") updateDelete();
   $(kind + "-status").textContent = data.total + " bản ghi" +
    (kind === "logs" && !canDelete ? " · CSDL đang cấp quyền xem." : "");
   $(kind + "-page").textContent = "Trang " + page + "/" + maxPage;

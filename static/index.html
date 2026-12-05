@@ -399,7 +399,7 @@ async function suggest(explore) {
   $("resultTitle").textContent = explore ? "Khám phá thêm" : "Gợi ý cho tôi";
   openPage("recommendations");
   render(result.items);
-  recordHistory({type: "favorites", label: explore ? "Khám phá thêm" : "Gợi ý cá nhân", items: result.items});
+  recordHistory({type: "favorites", method, label: explore ? "Khám phá thêm" : "Gợi ý cá nhân", items: result.items});
   $("favoriteStatus").textContent = "";
  } catch (error) {
   $("favoriteStatus").textContent = error.message;
@@ -419,7 +419,7 @@ async function recommendUser() {
   $("resultTitle").textContent = "Gợi ý cho người dùng " + userId;
   const data = await api("/api/recommend/user/" + encodeURIComponent(userId));
   render(data.items);
-  recordHistory({type: "user", label: "Người dùng " + userId, items: data.items});
+  recordHistory({type: "user", method: "hybrid", label: "Người dùng " + userId, items: data.items});
  } catch (error) { $("results").textContent = error.message; }
 }
 let activityHistory = [];
@@ -576,7 +576,7 @@ async function recommendMovie(id, title) {
   $("resultTitle").textContent = "Phim tương tự: " + title;
   const data = await api("/api/recommend/movie/" + id);
   render(data.items);
-  recordHistory({type: "movie", label: title.slice(0, 300), items: data.items});
+  recordHistory({type: "movie", method: "hybrid", label: title.slice(0, 300), items: data.items});
  } catch (error) { $("results").textContent = error.message; }
 }
 $("searchForm").addEventListener("submit", event => {

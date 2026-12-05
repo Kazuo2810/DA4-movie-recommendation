@@ -5,13 +5,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Quản trị · DA4</title>
 <link rel="stylesheet" href="/static/admin.css?v=1">
-<script src="/static/admin.js?v=1" defer></script>
+<script src="/static/admin.js?v=2" defer></script>
 </head>
 <body data-project="DA4">
 <header><a href="/">← Về DA4</a><h1>Quản trị DA4</h1></header>
 <main>
 <section aria-labelledby="users-title">
 <h2 id="users-title">Tài khoản Shared Auth</h2>
+<p>Thời gian hiển thị theo giờ Việt Nam.</p>
 <form id="users-form">
 <label>Tên tài khoản hoặc họ tên<input type="search" name="search" maxlength="80"></label>
 <button>Tìm tài khoản</button>
@@ -23,7 +24,8 @@
 <section aria-labelledby="logs-title">
 <h2 id="logs-title">Lịch sử hoạt động DA4</h2>
 <form id="logs-form">
-<label>ID Shared Auth<input name="user_id" maxlength="255"></label><label>Hoạt động<select name="activity"><option value="">Tất cả</option><option value="search">Tìm phim</option><option value="movie">Phim tương tự</option><option value="user">Hồ sơ MovieLens</option><option value="favorites">Gợi ý cá nhân</option></select></label>
+<label>ID Shared Auth<input name="user_id" maxlength="255"></label><label>Hoạt động<select name="activity"><option value="">Tất cả</option><option value="search">Tìm phim</option><option value="selection">Phim đã chọn</option><option value="movie">Phim tương tự</option><option value="user">Hồ sơ MovieLens</option><option value="favorites">Gợi ý cá nhân</option></select></label>
+<label>Thuật toán<select name="method"><option value="">Tất cả</option><option value="hybrid">Hybrid</option><option value="adjusted">Adjusted Cosine</option></select></label>
 <label>Từ ngày<input name="start" type="date"></label><label>Đến ngày<input name="end" type="date"></label>
 <button>Lọc lịch sử</button>
 </form>
@@ -31,6 +33,8 @@
 <div class="scroll"><table id="logs-table"></table></div>
 <div class="pagination"><button id="logs-prev" type="button" disabled>← Trước</button><span id="logs-page"></span><button id="logs-next" type="button" disabled>Sau →</button></div>
 <button id="delete-logs" type="button" class="danger" disabled>Xóa các bản ghi đã chọn</button>
+<p id="selection-count" role="status"></p>
+<p>Chọn tất cả chỉ áp dụng cho trang hiện tại. Thao tác xóa không thể hoàn tác.</p>
 <p id="delete-status" role="status"></p>
 </section>
 </main>

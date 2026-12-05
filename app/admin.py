@@ -1,5 +1,5 @@
 """Administration routes gated by the current Shared Auth admin session."""
-from datetime import date, datetime, time
+from datetime import date, datetime, time, timedelta, timezone
 import logging
 from pathlib import Path
 from typing import Literal
@@ -68,8 +68,9 @@ async def users(request: Request, search: str = Query("", max_length=80),
 def date_bounds(start, end):
     if start and end and start > end:
         raise HTTPException(422, "Ngày bắt đầu phải trước hoặc bằng ngày kết thúc.")
-    lower = datetime.combine(start, time.min) if start else None
-    upper = datetime.combine(end, time.max) if end else None
+    vietnam = timezone(timedelta(hours=7))
+    lower = datetime.combine(start, time.min, vietnam) if start else None
+    upper = datetime.combine(end, time.max, vietnam) if end else None
     return lower, upper
 
 
@@ -82,7 +83,6 @@ def browser_write(request):
         raise HTTPException(403, "Origin không được phép.")
 
 
-from datetime import timezone
 from . import database
 
 COOKIE_NAME = auth.COOKIE
@@ -108,33 +108,33 @@ def can_delete(db):
 
 @router.get("/api/admin/logs")
 def logs(request: Request, user_id: str = Query("", max_length=255),
-         activity: Literal["", "search", "movie", "user", "favorites"] = "",
+         activity: Literal["", "search", "movie", "user", "favorites", "selection"] = "",
+         method: Literal["", "hybrid", "adjusted"] = "",
          start: date | None = None, end: date | None = None, page: int = Query(1, ge=1, le=100000),
          size: int = Query(20, ge=1, le=100), admin=Depends(require_admin)):
     lower, upper = date_bounds(start, end)
-    lower = lower.replace(tzinfo=timezone.utc) if lower else None
-    upper = upper.replace(tzinfo=timezone.utc) if upper else None
     owner = user_id.strip() or None
     kind = activity or None
     filters = """
         FROM movie_activity AS a JOIN da4_users AS u ON a.da4_user_id = u.id
         WHERE (%s::text IS NULL OR u.subject = %s)
           AND (%s::text IS NULL OR a.payload->>'type' = %s)
+          AND (%s::text IS NULL OR a.payload->>'method' = %s)
           AND (%s::timestamptz IS NULL OR a.created_at >= %s)
           AND (%s::timestamptz IS NULL OR a.created_at <= %s)
     """
-    params = (owner, owner, kind, kind, lower, lower, upper, upper)
+    params = (owner, owner, kind, kind, method or None, method or None, lower, lower, upper, upper)
     with connect(request) as db:
         total = db.execute("SELECT count(*) " + filters, params).fetchone()[0]
         rows = db.execute("""
             SELECT a.da4_user_id, a.event_id, a.created_at, u.subject, a.payload->>'type',
-                   left(a.payload->>'label', 300)
+                   left(a.payload->>'label', 300), a.payload->>'method'
         """ + filters + " ORDER BY a.created_at DESC, a.da4_user_id, a.event_id LIMIT %s OFFSET %s",
             (*params, size, (page - 1) * size)).fetchall()
         allowed = can_delete(db)
     items = [{"da4_user_id": local, "event_id": str(event), "created_at": created.isoformat(),
-              "user_id": subject, "activity": kind, "label": label}
-             for local, event, created, subject, kind, label in rows]
+              "user_id": subject, "activity": kind, "label": label, "method": method}
+             for local, event, created, subject, kind, label, method in rows]
     return JSONResponse({"items": items, "total": total, "page": page,
                          "size": size, "can_delete": allowed}, headers=NO_STORE)
 

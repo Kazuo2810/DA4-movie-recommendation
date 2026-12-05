@@ -14,6 +14,7 @@ router = APIRouter(prefix="/api/history", tags=["History"])
 class HistoryEntry(BaseModel):
     event_id: UUID
     type: Literal["search", "movie", "user", "favorites", "selection"]
+    method: Literal["hybrid", "adjusted"] | None = None
     label: str = Field(min_length=1, max_length=300)
     items: list[dict] = Field(max_length=50)
 
@@ -33,7 +34,7 @@ def list_history(response: Response, user=Depends(auth.current_user)):
 
 @router.post("", dependencies=[Depends(auth.browser_write)])
 def save_history(entry: HistoryEntry, user=Depends(auth.current_user)):
-    payload = entry.model_dump(mode="json")
+    payload = entry.model_dump(mode="json", exclude_none=True)
     encoded = json.dumps(payload, ensure_ascii=False)
     if len(encoded.encode("utf-8")) > 100_000:
         raise HTTPException(422, "Kết quả lịch sử quá lớn.")
