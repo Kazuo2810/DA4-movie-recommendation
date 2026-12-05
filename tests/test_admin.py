@@ -51,3 +51,33 @@ def test_admin_directory_forwards_cookie_and_filters_profiles(monkeypatch):
         assert response.json()["items"] == [{"id": "123", "name": "Alice"}]
     finally:
         main.app.dependency_overrides.clear()
+
+
+def test_admin_history_ignores_blank_dates(monkeypatch):
+    from contextlib import contextmanager
+    from datetime import datetime, timezone
+    from types import SimpleNamespace
+    from uuid import uuid4
+
+    class HistoryConnection:
+        def execute(self, query, params=()):
+            if params:
+                assert params[:2] == ("account-id", "account-id")
+                assert params[6:10] == (None, None, None, None)
+            return SimpleNamespace(
+                fetchone=lambda: (1,),
+                fetchall=lambda: [(1, uuid4(), datetime.now(timezone.utc), "account-id", "selection", "Toy Story", None)],
+            )
+
+    @contextmanager
+    def connect(request):
+        yield HistoryConnection()
+
+    monkeypatch.setattr(admin, "connect", connect)
+    main.app.dependency_overrides[admin.require_admin] = lambda: {"is_admin": True}
+    try:
+        response = TestClient(main.app).get("/api/admin/logs?user_id=account-id&start=&end=")
+        assert response.status_code == 200
+        assert response.json()["items"][0]["label"] == "Toy Story"
+    finally:
+        main.app.dependency_overrides.pop(admin.require_admin)

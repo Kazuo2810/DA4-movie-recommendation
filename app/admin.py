@@ -2,16 +2,18 @@
 from datetime import date, datetime, time, timedelta, timezone
 import logging
 from pathlib import Path
-from typing import Literal
+from typing import Annotated, Literal
 from uuid import UUID
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
-from pydantic import BaseModel, ConfigDict, Field, StrictBool
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, StrictBool
 from psycopg.errors import InsufficientPrivilege
 
 from . import auth
+
+AdminDate = Annotated[date | None, BeforeValidator(lambda value: None if value == '' else value)]
 
 router = APIRouter(tags=["Quản trị"])
 NO_STORE = {"Cache-Control": "private, no-store"}
@@ -110,7 +112,7 @@ def can_delete(db):
 def logs(request: Request, user_id: str = Query("", max_length=255),
          activity: Literal["", "search", "movie", "user", "favorites", "selection"] = "",
          method: Literal["", "hybrid", "adjusted"] = "",
-         start: date | None = None, end: date | None = None, page: int = Query(1, ge=1, le=100000),
+         start: AdminDate = None, end: AdminDate = None, page: int = Query(1, ge=1, le=100000),
          size: int = Query(20, ge=1, le=100), admin=Depends(require_admin)):
     lower, upper = date_bounds(start, end)
     owner = user_id.strip() or None

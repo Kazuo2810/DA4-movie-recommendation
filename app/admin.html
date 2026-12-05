@@ -6,7 +6,7 @@
 <title>Quản trị · DA4</title>
 <script src="/static/admin-appearance.js?v=1"></script>
 <link rel="stylesheet" href="/static/admin.css?v=layout-3">
-<script src="/static/admin.js?v=layout-3" defer></script>
+<script src="/static/admin.js?v=history-4" defer></script>
 </head>
 <body data-project="DA4">
 <div class="admin-shell">
@@ -45,6 +45,7 @@
 </section>
 <section id="predictions" aria-labelledby="logs-title">
 <h2 id="logs-title">Lịch sử hoạt động DA4</h2>
+<p>Lịch sử ghi hoạt động tìm kiếm, gợi ý và chọn phim của tài khoản đã đăng nhập.</p>
 <form id="logs-form">
 <label>ID Shared Auth<input name="user_id" maxlength="255"></label><label>Hoạt động<select name="activity"><option value="">Tất cả</option><option value="search">Tìm phim</option><option value="selection">Phim đã chọn</option><option value="movie">Phim tương tự</option><option value="user">Hồ sơ MovieLens</option><option value="favorites">Gợi ý cá nhân</option></select></label>
 <label>Thuật toán<select name="method"><option value="">Tất cả</option><option value="hybrid">Hybrid</option><option value="adjusted">Adjusted Cosine</option></select></label>
