@@ -181,3 +181,22 @@ def delete_logs(data: DeleteSelection, request: Request, admin=Depends(require_a
         raise HTTPException(503, "Role PostgreSQL chưa có quyền xóa lịch sử.") from None
     logging.getLogger(__name__).info("Admin %s deleted %s history rows", admin["id"], deleted)
     return JSONResponse({"deleted": deleted}, headers=NO_STORE)
+
+
+class DeleteAllHistory(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    confirm: StrictBool
+
+
+@router.delete("/api/admin/logs/all")
+def delete_all_history(data: DeleteAllHistory, request: Request, admin=Depends(require_admin)):
+    browser_write(request)
+    if not data.confirm:
+        raise HTTPException(400, "Cần xác nhận xóa toàn bộ lịch sử.")
+    try:
+        with connect(request) as db:
+            deleted = db.execute("DELETE FROM movie_activity").rowcount
+    except InsufficientPrivilege:
+        raise HTTPException(503, "CSDL chưa sẵn sàng hoặc chưa có quyền xóa lịch sử.") from None
+    logging.getLogger(__name__).info("Admin %s cleared all %s account history rows", admin["id"], deleted)
+    return JSONResponse({"deleted": deleted}, headers=NO_STORE)
