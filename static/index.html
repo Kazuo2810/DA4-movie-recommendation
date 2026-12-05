@@ -289,12 +289,30 @@ function render(items, target = "results") {
   similar.className = "secondary";
   similar.textContent = "Phim tương tự";
   similar.onclick = () => recommendMovie(movie.movieId, movie.title);
+  const choose = document.createElement("button");
+  choose.className = "secondary";
+  choose.dataset.accountOnly = "";
+  choose.textContent = "Chọn và lưu lịch sử";
+  const selectionStatus = document.createElement("span");
+  selectionStatus.className = "muted";
+  selectionStatus.setAttribute("role", "status");
+  choose.onclick = async () => {
+   choose.disabled = true;
+   selectionStatus.textContent = "Đang lưu…";
+   const saved = await recordHistory({
+    type: "selection",
+    label: movie.title.slice(0, 300),
+    items: [movie],
+   });
+   selectionStatus.textContent = saved ? "Đã lưu vào lịch sử." : "Chưa lưu được. Hãy thử lại.";
+   choose.disabled = saved;
+  };
   const favorite = document.createElement("button");
   favorite.className = "secondary";
   favorite.dataset.accountOnly = "";
   favorite.textContent = "Lưu yêu thích";
   favorite.onclick = () => updateFavorite(movie, true);
-  card.append(moviePoster(movie), title, genres, rating, similar, favorite);
+  card.append(moviePoster(movie), title, genres, rating, similar, favorite, choose, selectionStatus);
   if (movie.reasons?.length) {
    const reason = document.createElement("p");
    reason.className = "muted";
@@ -423,16 +441,18 @@ async function loadAccountHistory() {
 async function recordHistory(item) {
  await accountRestored;
  const owner = account;
- if (!owner) return;
+ if (!owner) return false;
  const entry = {...item, event_id: crypto.randomUUID(), created_at: new Date().toISOString()};
  try {
   await api("/api/history", "POST", entry);
-  if (account !== owner) return;
+  if (account !== owner) return false;
   activityHistory = [entry, ...activityHistory].slice(0, 100);
   $("historyStatus").textContent = "";
   renderHistory();
+  return true;
  } catch (error) {
   $("historyStatus").textContent = "Chưa lưu được lần hoạt động này. " + error.message;
+  return false;
  }
 }
 
@@ -449,7 +469,7 @@ function renderHistory() {
   empty.textContent = activityHistory.length ? "Không tìm thấy hoạt động phù hợp." : "Chưa có hoạt động. Hãy tìm phim hoặc nhận gợi ý.";
   root.append(empty);
  }
- const labels = {search: "Tìm phim", movie: "Phim tương tự", user: "Hồ sơ MovieLens", favorites: "Gợi ý từ phim yêu thích"};
+ const labels = {selection: "Phim đã chọn", search: "Tìm phim", movie: "Phim tương tự", user: "Hồ sơ MovieLens", favorites: "Gợi ý từ phim yêu thích"};
  for (const item of items) {
   const row = document.createElement("article");
   row.className = "panel";
@@ -461,7 +481,8 @@ function renderHistory() {
   detail.textContent = time + (Array.isArray(item.items) ? " · " + item.items.length + " phim" : "");
   const reopen = document.createElement("button");
   reopen.className = "secondary";
-  reopen.textContent = Array.isArray(item.items) ? "Xem lại kết quả" : "Thực hiện lại";
+  reopen.textContent = item.type === "selection" ? "Xem phim đã chọn" :
+   Array.isArray(item.items) ? "Xem lại kết quả" : "Thực hiện lại";
   reopen.onclick = () => {
    if (Array.isArray(item.items)) {
     $("resultTitle").textContent = title.textContent;

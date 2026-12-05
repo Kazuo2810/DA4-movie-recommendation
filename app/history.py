@@ -1,4 +1,4 @@
-"""Account-owned snapshots of successful movie searches and recommendations."""
+"""Account-owned snapshots of movie selections, searches and recommendations."""
 import json
 from typing import Literal
 from uuid import UUID
@@ -13,7 +13,7 @@ router = APIRouter(prefix="/api/history", tags=["History"])
 
 class HistoryEntry(BaseModel):
     event_id: UUID
-    type: Literal["search", "movie", "user", "favorites"]
+    type: Literal["search", "movie", "user", "favorites", "selection"]
     label: str = Field(min_length=1, max_length=300)
     items: list[dict] = Field(max_length=50)
 
