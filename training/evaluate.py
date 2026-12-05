@@ -11,6 +11,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import json
 
+import numpy as np
 import pandas as pd
 
 from app.recommender import MovieRecommender
@@ -76,6 +77,48 @@ def ranking_metrics(recommended_ids, relevant_ids, k: int = 10):
     }
 
 
+def qualitative_sample(model: MovieRecommender, sample_size: int = 10, k: int = 10):
+    """Create a reproducible inspection set spanning popular movie genres."""
+    ranked = model.movies.sort_values(
+        ["rating_count", "average_rating", "movieId"], ascending=[False, False, True]
+    )
+    selected, seen_genres = [], set()
+    for _, movie in ranked.iterrows():
+        genres = {g for g in str(movie["genres"]).split("|")
+                  if g and g != "(no genres listed)"}
+        primary = sorted(genres - seen_genres)
+        if not selected or primary:
+            selected.append(int(movie["movieId"]))
+            seen_genres.update(genres)
+        if len(selected) >= sample_size:
+            break
+
+    binary = model.user_item.copy()
+    binary.data[:] = 1
+    checks = []
+    for movie_id in selected:
+        seed_idx = model.movie_to_idx[movie_id]
+        seed = model.movie_details(movie_id)
+        common = np.asarray((binary.getcol(seed_idx).T @ binary).toarray()).ravel()
+        recommendations = model.recommend_for_movie(movie_id, k)
+        inspected = []
+        seed_genres = set(seed["genres"].split("|"))
+        for item in recommendations:
+            idx = model.movie_to_idx[item["movieId"]]
+            inspected.append({
+                **item,
+                "common_raters": int(common[idx]),
+                "shares_genre": bool(seed_genres & set(item["genres"].split("|"))),
+            })
+        checks.append({
+            "seed": seed,
+            "recommendations": inspected,
+            "same_genre_count": sum(row["shares_genre"] for row in inspected),
+            "low_data_seed": seed["rating_count"] < 10,
+        })
+    return checks
+
+
 def evaluate(k: int = 10, holdout_fraction: float = 0.2):
     download_dataset()
     ratings = pd.read_csv(DATA_DIR / "ml-latest-small" / "ratings.csv")
@@ -134,6 +177,7 @@ def evaluate(k: int = 10, holdout_fraction: float = 0.2):
         "test_interactions": int(len(held_out)),
         "catalog_size": catalog_size,
         "training_interactions": int(len(train_ratings)),
+        "qualitative_sample": qualitative_sample(model, sample_size=10, k=k),
         "metrics": results,
     }
     report_dir = Path("reports")

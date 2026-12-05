@@ -52,7 +52,7 @@ def profile(subject):
     }
     rejected = {row["movie_id"] for row in feedback if row["hidden"] or row["rating"] in (1, 2)}
     saved = (mid for mid in favorites.list_ids(subject) if mid not in rejected)
-    seeds = list(dict.fromkeys([*weights, *saved]))[:20]
+    seeds = list(dict.fromkeys([*weights, *saved]))[:5]
     return {
         "movie_ids": seeds,
         "weights": {mid: weights[mid] for mid in seeds if mid in weights},

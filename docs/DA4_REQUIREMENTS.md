@@ -26,3 +26,13 @@ Tài liệu `da4.pdf`, mục 1–3 và 18, mô tả phương án ban đầu gồ
 - Render ghi nhận hai dịch vụ đang chạy commit `0915195` khi rà soát. Bản cập nhật này cần được review và triển khai để kiểm tra lại `/health`, đăng nhập và dữ liệu đã lưu. Áp dụng lệnh build trong `render.yaml` cho từng dịch vụ nếu dịch vụ được cấu hình thủ công.
 - Trước khi chuyển quyền PostgreSQL, sao lưu `da4_database`, tạo role DA4 trên máy chủ đích, khôi phục dưới ownership của role đó, kiểm tra số bản ghi và tài khoản rồi đổi URL riêng của Web. Model API giữ nguyên cấu hình. Tách máy chủ chỉ cần khi yêu cầu cô lập hạ tầng hoặc vòng đời lưu trữ độc lập.
 - Số đo đã lưu cho `GET /api/favorites` với năm phim và 20 lượt gọi là p50 315,17 ms và p95 519,92 ms. Đây là mốc có sẵn trước thay đổi pool. Đo lại cùng tài khoản và số phim, tách lượt khởi động nguội khỏi lượt đã làm nóng, ghi p50, p95 và tỷ lệ lỗi để đánh giá thay đổi.
+
+
+## Cập nhật nâng cấp MovieMatch
+
+- Hồ sơ gợi ý cá nhân dùng tối đa 5 phim hạt giống; điểm rating 1–5 được giữ trong bảng nghiệp vụ riêng `movie_preferences`, không ghi vào dữ liệu MovieLens.
+- Với phim hạt giống có ít hơn 10 lượt rating, Model API kết hợp mức tương đồng thể loại và Bayesian weighted rating để tạo fallback. Kết quả vẫn loại phim hạt giống, phim đã xem và phim người dùng ẩn.
+- Tìm kiếm giữ nguyên khớp chuỗi con và fuzzy matching cục bộ; với danh mục khoảng 9.000 phim, chưa bật extension `pg_trgm` vì chưa có bằng chứng cần thiết.
+- `training/evaluate.py` tiếp tục đánh giá temporal holdout và bổ sung bộ 10 phim mẫu đa thể loại, số người đánh giá chung và tỷ lệ gợi ý cùng thể loại để người làm đồ án kiểm tra định tính (bao gồm sequel/remake và phim ít dữ liệu).
+- `movie_preferences` đã là nơi lưu rating / watched / hidden riêng theo `da4_user_id`; không tạo bảng rating trùng lặp hoặc trộn rating người dùng thật vào MovieLens.
+- `render.yaml` là cấu hình chuẩn: Web cài `requirements-web.txt`; Model API cài `requirements-model.txt`. Cấu hình thủ công hiện được Render trả về vẫn đang dùng `requirements.txt`; cần đồng bộ build command tại Dashboard trước khi coi checklist triển khai là hoàn tất.
