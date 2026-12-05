@@ -14,7 +14,7 @@ main{max-width:1180px;margin:26px auto;padding:0 20px}.stats{display:grid;grid-t
 .results{margin-top:18px}.results-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.movie{border:1px solid var(--line);background:#212228;border-radius:13px;padding:14px;min-height:130px}.movie h3{font-size:15px;margin:0 0 9px}.tag{display:inline-block;color:#cbd0ff;background:#343650;border-radius:20px;padding:3px 8px;font-size:11px;margin:2px 4px 2px 0}.rating{color:#f6cf75;font-size:13px;margin-top:8px}.empty{color:var(--muted);padding:20px;border:1px dashed var(--line);border-radius:12px}
 footer{max-width:1180px;margin:32px auto;padding:0 20px 28px;color:var(--muted);font-size:12px}
 @media(max-width:760px){.stats{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:1fr}.cards{grid-template-columns:repeat(2,1fr)}}@media(max-width:430px){.cards{grid-template-columns:1fr}.controls{flex-direction:column}}
-[hidden]{display:none!important}
+[hidden],body:not(.signed-in) [data-account-only],body.signed-in [data-guest-only]{display:none!important}
 
 button:hover:not(:disabled) { background: #b7bdff; }
 button.secondary:hover:not(:disabled) { background: #42455c; }
@@ -125,7 +125,7 @@ footer a {color:var(--accent);}
 <div><h2>Gợi ý theo hồ sơ mẫu MovieLens</h2><p class="muted">Nhập userId có trong MovieLens (1–610).</p><div class="controls"><input id="userId" type="number" min="1" max="610" value="1" placeholder="Ví dụ: 1"><button onclick="recommendUser()">Gợi ý phim</button></div></div>
 </section>
 
-<section class="panel" id="favorites"><h2>Gợi ý cho tôi</h2><p class="muted" id="favoriteMode"></p><div id="favoriteMovies"></div><label for="suggestMethod">Cách gợi ý</label> <select id="suggestMethod"><option value="hybrid">Hybrid</option><option value="adjusted">Adjusted Cosine</option></select> <button id="suggestFavorites" class="secondary" type="button">Xem gợi ý cho tôi</button> <button id="exploreFavorites" class="secondary" type="button">Khám phá thêm</button><p id="favoriteStatus" role="status"></p></section>
+<section class="panel" id="favorites"><h2>Gợi ý cho tôi</h2><p class="muted" data-guest-only><a href="/oauth/login">Đăng nhập</a> để lưu phim yêu thích và nhận gợi ý cá nhân.</p><div data-account-only><p class="muted">Lưu tối đa 5 phim vào tài khoản.</p><div id="favoriteMovies"></div><label for="suggestMethod">Cách gợi ý</label> <select id="suggestMethod"><option value="hybrid">Hybrid</option><option value="adjusted">Adjusted Cosine</option></select> <button id="suggestFavorites" class="secondary" type="button">Xem gợi ý cho tôi</button> <button id="exploreFavorites" class="secondary" type="button">Khám phá thêm</button><p id="favoriteStatus" role="status"></p></div></section>
 <section id="discover" class="panel" style="margin-top:18px">
  <h2 id="catalogHeading">Khám phá phim</h2>
  <form class="catalog-controls" id="catalogFilters">
@@ -147,15 +147,15 @@ footer a {color:var(--accent);}
 <section class="results" id="recommendationPage"><div class="results-head"><h2 id="resultTitle">Kết quả gợi ý</h2><button class="secondary" id="popularShortcut">Xem phim phổ biến</button></div><div class="cards" id="results"><div class="empty">Chọn phim hoặc hồ sơ mẫu để nhận gợi ý.</div></div></section>
 </main>
 <main id="history" hidden>
- <p class="history-notice" id="historyNotice"></p><p id="historyStatus" role="status"></p>
+ <p class="history-notice" data-guest-only><a href="/oauth/login">Đăng nhập</a> để lưu và xem lịch sử phim.</p><p class="muted" data-account-only>100 hoạt động gần nhất được lưu theo tài khoản.</p><p id="historyStatus" role="status"></p>
  <section class="panel history-tools" aria-labelledby="historyTitle">
   <div class="history-head">
    <h1 id="historyTitle" tabindex="-1">Lịch sử phim</h1>
-   <button id="clearHistory" type="button" class="secondary">Xóa tất cả</button>
+   <button data-account-only id="clearHistory" type="button" class="secondary">Xóa tất cả</button>
   </div>
-  <input id="historyFilter" type="search" aria-label="Tìm phim trong lịch sử" placeholder="Tìm kiếm phim trong lịch sử…">
+  <input data-account-only id="historyFilter" type="search" aria-label="Tìm phim trong lịch sử" placeholder="Tìm kiếm phim trong lịch sử…">
  </section>
- <section id="historyItems" class="panel" aria-label="Hoạt động gần đây"></section>
+ <section data-account-only id="historyItems" class="panel" aria-label="Hoạt động gần đây"></section>
 </main>
 <footer>MovieLens latest-small · GroupLens Research, University of Minnesota · Kết quả gợi ý mang tính tham khảo. Poster từ <a href="https://www.themoviedb.org/">TMDB</a>. CineMatch sử dụng dữ liệu TMDB và không được TMDB xác nhận.</footer>
 <script>
@@ -172,20 +172,10 @@ async function api(path, method = "GET", body) {
  }
  return data;
 }
-const favoriteKey = "da4.favoriteMovies";
-let guestFavorites = [];
 let accountFavorites = [];
 let account = null;
 const preferences = new Map();
 let changing = true;
-const activeFavorites = () => account ? accountFavorites : guestFavorites;
-try {
- const saved = JSON.parse(localStorage.getItem(favoriteKey) || "[]");
- if (Array.isArray(saved)) {
-  guestFavorites = saved.filter(movie => Number.isInteger(movie?.movieId) &&
-   typeof movie.title === "string").slice(0, 5);
- }
-} catch {}
 
 const posterCatalog = api("/static/posters.json?v=1").catch(() => ({}));
 
@@ -224,6 +214,7 @@ function moviePoster(movie) {
 
 function preferenceControls(movie) {
  const controls = document.createElement("div");
+ controls.dataset.accountOnly = "";
  const status = document.createElement("small");
  status.setAttribute("role", "status");
  const stars = document.createElement("select");
@@ -300,6 +291,7 @@ function render(items, target = "results") {
   similar.onclick = () => recommendMovie(movie.movieId, movie.title);
   const favorite = document.createElement("button");
   favorite.className = "secondary";
+  favorite.dataset.accountOnly = "";
   favorite.textContent = "Lưu yêu thích";
   favorite.onclick = () => updateFavorite(movie, true);
   card.append(moviePoster(movie), title, genres, rating, similar, favorite);
@@ -317,17 +309,13 @@ function render(items, target = "results") {
 function showFavorites() {
  const root = $("favoriteMovies");
  root.replaceChildren();
- const films = activeFavorites();
- for (const movie of films) {
+ for (const movie of accountFavorites) {
   const remove = document.createElement("button");
   remove.className = "secondary";
   remove.textContent = "Bỏ " + movie.title;
   remove.onclick = () => updateFavorite(movie, false);
   root.append(remove);
  }
- $("suggestFavorites").disabled = !account && !films.length;
- $("favoriteMode").textContent = account ?
-  "Lưu tối đa 5 phim vào tài khoản." : "Khách có thể lưu tối đa 5 phim trên trình duyệt này.";
 }
 
 async function loadAccountFavorites() {
@@ -335,21 +323,13 @@ async function loadAccountFavorites() {
 }
 
 async function updateFavorite(movie, save) {
- if (changing) return;
+ if (!account || changing) return;
  changing = true;
  const status = $("favoriteStatus");
  try {
-  if (account) {
-   await api("/api/favorites/" + movie.movieId, save ? "PUT" : "DELETE");
-   await loadAccountHistory();
+  await api("/api/favorites/" + movie.movieId, save ? "PUT" : "DELETE");
+  await loadAccountHistory();
   await loadAccountFavorites();
-  } else {
-   if (save && guestFavorites.some(item => item.movieId === movie.movieId)) return;
-   if (save && guestFavorites.length >= 5) throw new Error("Bạn có thể lưu tối đa 5 phim yêu thích.");
-   guestFavorites = save ? [...guestFavorites, {movieId: movie.movieId, title: movie.title}]
-    : guestFavorites.filter(item => item.movieId !== movie.movieId);
-   localStorage.setItem(favoriteKey, JSON.stringify(guestFavorites));
-  }
   status.textContent = "Đã cập nhật danh sách yêu thích.";
  } catch (error) {
   status.textContent = error.message;
@@ -360,6 +340,7 @@ async function updateFavorite(movie, save) {
 }
 
 function showAccount() {
+ document.body.classList.toggle("signed-in", Boolean(account));
  $("accountMenuLabel").textContent = account ? "Tài khoản" : "Đăng nhập";
  $("loginForm").hidden = Boolean(account);
  $("logoutButton").hidden = !account;
@@ -391,13 +372,11 @@ $("logoutButton").onclick = () => {
 async function suggest(explore) {
  await accountRestored;
  const owner = account;
- const films = [...activeFavorites()];
+ if (!owner) return;
  $("favoriteStatus").textContent = "Đang tải gợi ý…";
  try {
   const method = $("suggestMethod").value;
-  const result = owner
-   ? await api("/api/recommend/personalized?" + new URLSearchParams({method, explore}))
-   : await api("/api/recommend/discover", "POST", {movie_ids: films.map(movie => movie.movieId), method, explore});
+  const result = await api("/api/recommend/personalized?" + new URLSearchParams({method, explore}));
   if (owner !== account) return;
   $("resultTitle").textContent = explore ? "Khám phá thêm" : "Gợi ý cho tôi";
   openPage("recommendations");
@@ -425,13 +404,7 @@ async function recommendUser() {
   recordHistory({type: "user", label: "Người dùng " + userId, items: data.items});
  } catch (error) { $("results").textContent = error.message; }
 }
-const historyKey = "da4.activityHistory";
 let activityHistory = [];
-try {
- const stored = JSON.parse(localStorage.getItem(historyKey) || "[]");
- if (Array.isArray(stored)) activityHistory = stored.filter(item =>
-  typeof item?.label === "string" && ["search", "movie", "user", "favorites"].includes(item.type)).slice(0, 100);
-} catch {}
 
 async function loadAccountHistory() {
  const owner = account;
@@ -450,14 +423,12 @@ async function loadAccountHistory() {
 async function recordHistory(item) {
  await accountRestored;
  const owner = account;
+ if (!owner) return;
  const entry = {...item, event_id: crypto.randomUUID(), created_at: new Date().toISOString()};
  try {
-  if (owner) {
-   await api("/api/history", "POST", entry);
-   if (account !== owner) return;
-  }
+  await api("/api/history", "POST", entry);
+  if (account !== owner) return;
   activityHistory = [entry, ...activityHistory].slice(0, 100);
-  if (!owner) localStorage.setItem(historyKey, JSON.stringify(activityHistory));
   $("historyStatus").textContent = "";
   renderHistory();
  } catch (error) {
@@ -468,9 +439,7 @@ async function recordHistory(item) {
 function renderHistory() {
  const root = $("historyItems");
  root.replaceChildren();
- $("historyNotice").textContent = account ?
-  "100 hoạt động gần nhất được lưu theo tài khoản, có thể xem lại trên thiết bị khác." :
-  "Lịch sử khách được lưu trên trình duyệt này. Đăng nhập để lưu lịch sử theo tài khoản.";
+ if (!account) return;
  $("clearHistory").disabled = !activityHistory.length;
  const query = $("historyFilter").value.trim().toLocaleLowerCase("vi");
  const items = activityHistory.filter(item => item.label.toLocaleLowerCase("vi").includes(query));
@@ -509,11 +478,10 @@ function renderHistory() {
   remove.className = "secondary";
   remove.textContent = "Xóa mục này";
   remove.onclick = async () => {
-   if (!confirm("Xóa hoạt động này khỏi lịch sử?")) return;
+   if (!account || !confirm("Xóa hoạt động này khỏi lịch sử?")) return;
    try {
-    if (account) await api("/api/history/" + item.event_id, "DELETE");
+    await api("/api/history/" + item.event_id, "DELETE");
     activityHistory = activityHistory.filter(entry => entry !== item);
-    if (!account) localStorage.setItem(historyKey, JSON.stringify(activityHistory));
     renderHistory();
    } catch (error) { $("historyStatus").textContent = error.message; }
   };
@@ -522,11 +490,10 @@ function renderHistory() {
  }
 }
 $("clearHistory").onclick = async () => {
- if (!confirm("Xóa toàn bộ lịch sử đang hiển thị?")) return;
+ if (!account || !confirm("Xóa toàn bộ lịch sử đang hiển thị?")) return;
  try {
-  if (account) await api("/api/history", "DELETE");
+  await api("/api/history", "DELETE");
   activityHistory = [];
-  if (!account) localStorage.setItem(historyKey, "[]");
   renderHistory();
  } catch (error) { $("historyStatus").textContent = error.message; }
 };
