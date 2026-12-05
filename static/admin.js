@@ -97,6 +97,7 @@ function render(kind, rows) {
     button.textContent = "Xem lịch sử";
     button.onclick = () => {
      $("logs-form").elements.user_id.value = item.id;
+     document.getElementById("predictions").scrollIntoView({block: "start"});
      load("logs", 1);
     };
     cell.append(" ", button);
@@ -129,6 +130,12 @@ async function load(kind, page) {
   state.page = page;
   if (kind === "logs") canDelete = data.can_delete === true;
   render(kind, data.items);
+  if (kind === "users") {
+   const admins = data.items.filter(account => account.is_admin === true).length;
+   window.dispatchEvent(new CustomEvent("admin:accounts", {
+    detail: {total: data.total, admins, members: data.items.length - admins},
+   }));
+  }
   if (kind === "logs") updateDelete();
   $(kind + "-status").textContent = data.total + " bản ghi" +
    (kind === "logs" && !canDelete ? " · CSDL đang cấp quyền xem." : "");
