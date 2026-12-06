@@ -99,7 +99,7 @@ footer a {color:var(--accent);}
 <body>
 <header class="site-header">
  <div class="site-bar">
-  <a href="#home" class="site-name">CineMatch <small>DA4</small></a>
+  <a href="#about" class="site-name">CineMatch <small>DA4</small></a>
   <form class="site-search" id="searchForm" role="search">
    <input id="query" type="search" aria-label="Tìm theo tên phim" placeholder="Nhập tên phim…" required>
    <button type="submit">Tìm phim</button>
@@ -115,17 +115,17 @@ footer a {color:var(--accent);}
   </nav>
  </div>
  <nav class="catalog-nav" aria-label="Danh mục phim">
+  <a href="#about" aria-current="page">Giới thiệu</a>
   <a href="#home">Trang chủ</a>
   <a href="#discover" data-catalog="browse">Khám phá phim</a>
   <a href="#top" data-catalog="top">Top 10</a>
   <a href="#rated" data-catalog="rated">Đánh giá cao</a>
   <a href="#random" data-catalog="random">Ngẫu nhiên</a>
   <a href="#suggestions">Gợi ý</a>
-  <a href="#about">Giới thiệu</a>
  </nav>
 </header>
-<div class="intro" id="home"><div class="eyebrow">Data Science Project · DA4</div><h1>Gợi ý phim CineMatch</h1><div class="sub">Khám phá phim phù hợp bằng cách kết hợp Collaborative Filtering và Content-Based Filtering trên bộ dữ liệu MovieLens.</div></div>
-<main id="browsePage">
+<div class="intro" id="home" hidden><div class="eyebrow">Data Science Project · DA4</div><h1>Gợi ý phim CineMatch</h1><div class="sub">Khám phá phim phù hợp bằng cách kết hợp Collaborative Filtering và Content-Based Filtering trên bộ dữ liệu MovieLens.</div></div>
+<main id="browsePage" hidden>
 <section class="stats" id="stats">
 <div class="stat"><b>—</b><span>Phim</span></div><div class="stat"><b>—</b><span>Người dùng</span></div><div class="stat"><b>—</b><span>Lượt đánh giá</span></div><div class="stat"><b>—</b><span>Điểm trung bình</span></div>
 </section>
@@ -155,7 +155,7 @@ footer a {color:var(--accent);}
 <section class="results" id="homePopular"><div class="results-head"><h2>Phim phổ biến</h2></div><div class="cards" id="popularResults">Đang tải phim…</div></section>
 <section class="results" id="recommendationPage"><div class="results-head"><h2 id="resultTitle">Kết quả gợi ý</h2><button class="secondary" id="popularShortcut">Xem phim phổ biến</button></div><div class="cards" id="results"><div class="empty">Chọn phim hoặc hồ sơ mẫu để nhận gợi ý.</div></div></section>
 </main>
-<main id="about" hidden>
+<main id="about">
   <header class="panel about-hero">
     <p class="eyebrow">Dự án 4 · MovieLens</p>
     <h1 id="aboutTitle" tabindex="-1">Giới thiệu CineMatch</h1>
@@ -565,7 +565,7 @@ function openPage(page) {
 function showCurrentPage() {
  const hash = location.hash.slice(1);
  const page = Object.hasOwn(catalogRoutes, hash) ||
-  ["history","favorites","search","suggestions","recommendations","about"].includes(hash) ? hash : "home";
+  ["home","history","favorites","search","suggestions","recommendations","about"].includes(hash) ? hash : "about";
  if (page === currentPage) return;
  currentPage = page;
  $("history").hidden = page !== "history";
