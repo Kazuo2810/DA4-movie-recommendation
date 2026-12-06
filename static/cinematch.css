@@ -1,33 +1,33 @@
 :root {
  color-scheme: light;
- --outer: #eaeaea;
+ --outer: #e1e3e6;
  --surface: #fff;
  --panel: #fff;
- --soft: #f3f3f3;
- --hover: #e9e9e9;
- --line: #dedede;
+ --soft: #f5f5f6;
+ --hover: #ededf0;
+ --line: #e5e5e9;
  --text: #171717;
  --muted: #565656;
- --primary: #161616;
- --on-primary: #fff;
- --focus: #545454;
+ --primary: #f5ed25;
+ --on-primary: #191915;
+ --focus: #6e6500;
  --shadow: 0 24px 65px #00000013;
  font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
 :root[data-theme="dark"] {
  color-scheme: dark;
- --outer: #101010;
- --surface: #181818;
- --panel: #202020;
- --soft: #272727;
- --hover: #353535;
- --line: #3b3b3b;
- --text: #f6f6f6;
- --muted: #bdbdbd;
- --primary: #f6f6f6;
- --on-primary: #171717;
- --focus: #cfcfcf;
+ --outer: #121317;
+ --surface: #1b1c21;
+ --panel: #24252d;
+ --soft: #2c2d37;
+ --hover: #383a46;
+ --line: #3c3e4b;
+ --text: #f5f5f8;
+ --muted: #bac0cd;
+ --primary: #8d9bfa;
+ --on-primary: #141728;
+ --focus: #bdc4ff;
  --shadow: 0 24px 65px #00000060;
 }
 
@@ -83,7 +83,7 @@ p { margin: .6rem 0; }
 .account-popover button { width: 100%; }
 #accountStatus { font-size: .83rem; color: var(--muted); }
 .theme-controls { display: grid; grid-template-columns: 1fr 1fr; gap: .3rem; }
-.theme-controls button { background: var(--soft); color: var(--text); padding: .4rem .3rem; }
+.theme-controls button { display: grid; place-items: center; min-height: 2.75rem; background: var(--soft); color: var(--text); padding: .25rem; font-size: 1.25rem; line-height: 1; }
 .theme-controls button[aria-pressed="true"] { background: var(--primary); color: var(--on-primary); }
 
 input, select, button { font: inherit; }
