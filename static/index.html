@@ -152,21 +152,39 @@
     <div class="hero-actions"><a class="hero-primary" href="#discover">Khám phá phim</a><a class="hero-secondary" href="#suggestions">Thử gợi ý phim</a></div>
   </header>
   <section class="panel about-section">
+    <h2>Mục tiêu dự án</h2>
+    <p>CineMatch giúp người dùng tìm một bộ phim phù hợp dựa trên phim đã thích, thể loại quan tâm hoặc sở thích của cả nhóm. DA4 đồng thời là nơi thử nghiệm các thuật toán gợi ý và quan sát cách cùng một đầu vào tạo ra những danh sách khác nhau.</p>
+  </section>
+  <section class="panel about-section">
     <h2>Dữ liệu MovieLens</h2>
-    <p>Bộ <a href="https://grouplens.org/datasets/movielens/latest/">MovieLens Latest Small của GroupLens</a> có khoảng 100.000 lượt đánh giá của khoảng 600 người dùng trên hơn 9.000 phim. Ứng dụng dùng tên, thể loại, tag và lịch sử chấm điểm. Hồ sơ MovieLens trong bộ mẫu khác với tài khoản Shared Auth của người dùng website.</p>
+    <p>Bộ <a href="https://grouplens.org/datasets/movielens/latest/">MovieLens Latest Small của GroupLens</a> có <strong>9.742 phim, 610 hồ sơ mẫu, 100.836 lượt chấm điểm và 3.683 lượt gắn thẻ</strong>. Tên phim, thể loại, tag và lịch sử đánh giá là những dữ liệu hệ thống dùng để học và tra cứu. Mã người dùng MovieLens dùng cho chức năng thử nghiệm hồ sơ mẫu. Tài khoản đăng nhập CineMatch được quản lý riêng.</p>
   </section>
   <section class="panel about-section">
-    <h2>Cách hệ thống tạo gợi ý</h2>
+    <h2>Cách tạo và giải thích gợi ý</h2>
     <dl class="about-methods">
-      <dt>Collaborative Filtering</dt><dd>Tìm những phim có mẫu chấm điểm tương tự nhau từ cộng đồng MovieLens.</dd>
-      <dt>Content-Based Filtering</dt><dd>Biểu diễn thể loại và tag bằng TF-IDF, rồi so sánh mức tương đồng nội dung.</dd>
-      <dt>Hybrid</dt><dd>Kết hợp tín hiệu cộng đồng, nội dung và độ phổ biến. Điểm gợi ý dùng để xếp hạng phim.</dd>
+      <dt>Collaborative Filtering</dt><dd>Tìm các phim có mẫu chấm điểm tương tự trong cộng đồng MovieLens. Adjusted Cosine còn xét mức chấm trung bình của từng người.</dd>
+      <dt>Content-Based Filtering</dt><dd>Dùng TF-IDF để biểu diễn thể loại và tag, sau đó tìm phim có nội dung tương đồng.</dd>
+      <dt>Hybrid</dt><dd>Kết hợp tín hiệu cộng đồng và nội dung. Với gợi ý từ các phim yêu thích, Hybrid tinh chỉnh dùng 85% tín hiệu cộng đồng và 15% tín hiệu nội dung.</dd>
     </dl>
+    <p>Mục <a href="#compare">So sánh thuật toán</a> chạy các phương pháp trên cùng một phim đầu vào. Thẻ kết quả có thể giải thích bằng phim tham chiếu, thể loại chung và số người cùng chấm hai phim. Điểm gợi ý dùng để xếp hạng ứng viên.</p>
   </section>
   <section class="panel about-section">
-    <h2>Đánh giá và sử dụng</h2>
-    <p>Đánh giá ngoại tuyến giữ lại các tương tác gần nhất của từng người dùng để kiểm tra. Precision@10, Recall@10 và NDCG@10 đo độ phù hợp của danh sách, còn Catalog Coverage đo mức bao phủ danh mục phim.</p>
-    <p>Bạn có thể <a href="#discover">khám phá danh mục</a>, tìm theo tên phim hoặc chọn phim yêu thích để nhận gợi ý. Khi đăng nhập bằng Shared Auth, website có thể lưu phim yêu thích và lịch sử hoạt động theo tài khoản.</p>
+    <h2>Chức năng và cách bắt đầu</h2>
+    <ol>
+      <li>Dùng thanh tìm kiếm có gợi ý tên phim hoặc <a href="#discover">Khám phá phim</a> để lọc theo thể loại, thập niên và cách sắp xếp.</li>
+      <li>Mở <a href="#taste">Sở thích của tôi</a> để chọn phim và thể loại, hoặc <a href="#group">Gợi ý cho nhóm</a> để so khớp gu của 2–5 người. Có thể dùng <a href="#random">Chọn giúp tôi một phim</a> khi chỉ muốn một đề xuất.</li>
+      <li>Sau khi đăng nhập, bạn có thể chấm sao, đánh dấu đã xem hoặc không quan tâm, đổi mức đa dạng, lưu vào <a href="#collections">Phim muốn xem</a> và mở lại <a href="#history">lịch sử</a>. Danh sách muốn xem và danh sách phim yêu thích được lưu riêng.</li>
+    </ol>
+  </section>
+  <section class="panel about-section">
+    <h2>Đánh giá hiệu quả</h2>
+    <p>Báo cáo ngoại tuyến giữ lại <strong>20% tương tác mới nhất</strong> của từng người dùng để kiểm tra. Phim được chấm từ 4/5 trở lên được xem là phù hợp. Báo cáo có <strong>589 người dùng đủ điều kiện đánh giá</strong>.</p>
+    <p>Trên tập kiểm tra, NDCG@10 của Hybrid tinh chỉnh là <strong>0,0889</strong> và của Hybrid mặc định là <strong>0,0674</strong>. NDCG ưu tiên phim phù hợp nằm gần đầu danh sách. Recall đo tỷ lệ phim phù hợp được tìm thấy, còn độ phủ đo phần danh mục được hệ thống gợi ý. Xem bảng và biểu đồ tại <a href="#evaluation">Đánh giá mô hình</a>.</p>
+  </section>
+  <section class="panel about-section">
+    <h2>Kiến trúc, tài khoản và giới hạn</h2>
+    <p>Shared Auth xác thực đăng nhập. Ứng dụng web lưu yêu thích, phản hồi, bộ sưu tập và lịch sử theo tài khoản DA4 trong PostgreSQL. Model API nhận dữ liệu cần để xếp hạng phim, còn việc kiểm tra quyền và lưu dữ liệu tài khoản do ứng dụng web thực hiện.</p>
+    <p>MovieLens là bộ dữ liệu tĩnh, nên danh mục có giới hạn và một số phim thiếu poster hoặc ít lượt chấm. Người mới có thể chọn vài phim quen thuộc để khởi tạo gợi ý. Chất lượng gợi ý thực tế còn phụ thuộc vào lịch sử tương tác và độ đầy đủ của dữ liệu.</p>
   </section>
 </main>
 <main id="history" hidden>
