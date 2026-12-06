@@ -4,117 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CineMatch · DA4</title>
-<style>
-:root{color-scheme:dark;--bg:#17181c;--panel:#222329;--line:#393b47;--text:#f7f7fa;--muted:#b6b8c4;--accent:#a3aaff;--accent2:#aab5ff}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 80% 0,#303249 0,transparent 34%),var(--bg);color:var(--text);font:15px/1.5 Inter,Segoe UI,Arial,sans-serif}
-header{padding:32px max(22px,calc((100% - 1180px)/2));border-bottom:1px solid var(--line)}.eyebrow{color:var(--accent2);font-weight:700;letter-spacing:.12em;text-transform:uppercase;font-size:12px}
-h1{font-size:clamp(28px,5vw,44px);margin:8px 0}.sub{color:var(--muted);max-width:760px}
-main{max-width:1180px;margin:26px auto;padding:0 20px}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.stat,.panel{background:linear-gradient(145deg,#292b34,#202126);border:1px solid var(--line);border-radius:16px;padding:18px}.stat b{font-size:26px;display:block}.stat span,.muted{color:var(--muted);font-size:13px}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:18px}.panel h2{margin:0 0 8px;font-size:19px}.controls{display:flex;gap:8px;margin-top:14px}input{min-width:0;flex:1;background:#1b1c22;color:var(--text);border:1px solid var(--line);padding:12px;border-radius:10px}button{background:var(--accent);border:0;color:#14162a;padding:11px 15px;border-radius:10px;font-weight:700;cursor:pointer}button.secondary{background:#333547;color:var(--text)}
-.results{margin-top:18px}.results-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.movie{border:1px solid var(--line);background:#212228;border-radius:13px;padding:14px;min-height:130px}.movie h3{font-size:15px;margin:0 0 9px}.tag{display:inline-block;color:#cbd0ff;background:#343650;border-radius:20px;padding:3px 8px;font-size:11px;margin:2px 4px 2px 0}.rating{color:#f6cf75;font-size:13px;margin-top:8px}.empty{color:var(--muted);padding:20px;border:1px dashed var(--line);border-radius:12px}
-footer{max-width:1180px;margin:32px auto;padding:0 20px 28px;color:var(--muted);font-size:12px}
-@media(max-width:760px){.stats{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:1fr}.cards{grid-template-columns:repeat(2,1fr)}}@media(max-width:430px){.cards{grid-template-columns:1fr}.controls{flex-direction:column}}
-[hidden],body:not(.signed-in) [data-account-only],body.signed-in [data-guest-only]{display:none!important}
-
-button:hover:not(:disabled) { background: #b7bdff; }
-button.secondary:hover:not(:disabled) { background: #42455c; }
-button:focus-visible, input:focus-visible { outline: 2px solid #a3aaff; outline-offset: 2px; }
-input::placeholder { color: #a9acbb; }
-
-.site-header {padding:0 20px;background:#1b1b1e;}
-.site-bar {max-width:1140px;margin:auto;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:24px;padding:13px 0;}
-.site-name {color:var(--text);text-decoration:none;font-size:25px;font-weight:800;letter-spacing:-.04em;white-space:nowrap;}
-.site-name small {color:var(--accent);font-size:12px;letter-spacing:.04em;}
-.site-search {display:flex;min-width:0;gap:6px;}
-.site-search input {width:100%;border-radius:99px;padding:9px 16px;}
-.site-search button {white-space:nowrap;padding:9px 12px;border-radius:99px;}
-.site-actions {display:flex;align-items:center;gap:7px;}
-.site-action {display:block;color:var(--text);text-decoration:none;white-space:nowrap;background:#2b2b31;border-radius:8px;padding:9px 12px;cursor:pointer;font-weight:650;font-size:13px;}
-.site-action:hover {background:#393941;}
-details {position:relative;}
-summary.site-action {list-style:none;}
-summary.site-action::-webkit-details-marker {display:none;}
-.account-popover {position:absolute;z-index:3;right:0;top:calc(100% + 8px);width:min(310px,calc(100vw - 34px));box-shadow:0 12px 30px #0007;}
-.account-popover .controls {flex-direction:column;}
-a:focus-visible, summary:focus-visible {outline:2px solid var(--accent);outline-offset:2px;}
-.intro {max-width:1180px;margin:0 auto;padding:30px 20px 4px;}
-.sample-panel {margin-top:18px;}
-#search-panel {margin-top:18px;}
-@media(max-width:700px) {
- .site-bar {grid-template-columns:1fr auto;gap:10px;}
- .site-search {grid-row:2;grid-column:1/-1;}
- .site-actions {grid-column:2;grid-row:1;}
- .site-name {font-size:21px;}
-}
-@media(max-width:430px) {
- .site-header {padding-inline:12px;}
- .site-bar {gap:8px;}
- .site-name {font-size:19px;}
- .site-action {padding-inline:8px;}
-}
-.history-notice {padding:14px 16px;border:1px solid #6b3440;border-radius:12px;background:#351e25;color:#ffc4cf;}
-.history-head {display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px;}
-.history-head h1 {font-size:clamp(21px,4vw,30px);margin:0;}
-.history-head button {white-space:nowrap;}
-#historyFilter {width:100%;border-radius:24px;}
-#historyItems {display:grid;gap:8px;margin-top:18px;}
-#historyItems button {text-align:left;overflow-wrap:anywhere;}
-.history-empty {text-align:center;color:var(--muted);padding:32px 0;}
-@media(max-width:430px) {
- .site-name {grid-column:1/-1;}
- .site-actions {grid-column:1/-1;grid-row:2;justify-content:flex-end;}
- .site-search {grid-row:3;}
-}
-.catalog-controls {display:flex;flex-wrap:wrap;gap:9px;align-items:end;margin-bottom:14px;}
-.catalog-controls label {display:grid;gap:4px;font-size:13px;color:var(--muted);}
-.catalog-controls select {background:#1b1c22;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:9px;font:inherit;}
-.catalog-pages {display:flex;align-items:center;gap:10px;margin-top:12px;}
-.catalog-pages button:disabled {opacity:.5;cursor:default;}
-.catalog-nav {max-width:1140px;margin:auto;display:flex;gap:3px;overflow-x:auto;border-top:1px solid var(--line);scrollbar-width:thin;}
-.catalog-nav a {display:block;white-space:nowrap;padding:12px;color:var(--text);text-decoration:none;border-bottom:2px solid transparent;font-weight:650;}
-.catalog-nav a:hover,.catalog-nav a:focus-visible {background:var(--panel);border-bottom-color:var(--accent);}
-.movie {overflow:hidden;}
-.movie-poster {margin:0 0 12px;aspect-ratio:2/3;overflow:hidden;background:#2b2c37;position:relative;border-radius:8px;}
-.poster-fallback {position:absolute;inset:0;display:grid;align-content:end;gap:5px;padding:clamp(10px,2vw,20px);isolation:isolate;color:white;background:radial-gradient(circle at 78% 12%,var(--poster-color),transparent 64%),linear-gradient(151deg,#292a39,#11121b 75%);}
-.poster-fallback::before {content:"";position:absolute;z-index:-1;width:65%;aspect-ratio:1;left:18%;top:16%;border-radius:26%;transform:perspective(360px) rotateX(28deg) rotateY(-21deg) rotateZ(-13deg);background:linear-gradient(145deg,#ffffffaa,var(--poster-color) 44%,#10121c 88%);box-shadow:12px 20px 0 #10101899,0 22px 28px #070810bb,inset 0 0 0 1px #ffffff50;}
-.poster-fallback strong {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;font-size:clamp(12px,2vw,19px);line-height:1.2;overflow-wrap:anywhere;text-shadow:0 2px 6px #000;}
-.poster-fallback small {font-size:10px;color:#edf0fa;text-shadow:0 1px 4px #000;}
-.movie-poster img {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;}
-.movie .rating {margin-bottom:8px;}
-.movie button {margin:0 5px 5px 0;padding:8px 10px;}
-footer a {color:var(--accent);}
-@media(min-width:900px) {.cards {grid-template-columns:repeat(4,minmax(0,1fr));}}
-@media(max-width:430px) {.cards {grid-template-columns:repeat(2,minmax(0,1fr));}.movie {padding:9px;}.movie button {font-size:12px;padding:6px;}}
-.catalog-nav a[aria-current="page"],.site-actions a[aria-current="page"] {color:var(--accent);background:var(--panel);border-bottom-color:var(--accent);}
-.about-hero{padding:clamp(18px,4vw,36px)}
-.about-hero .eyebrow{margin:0}
-.about-section{margin-top:14px}
-.about-section p,.about-methods dd{color:var(--muted)}
-#about a{color:var(--accent);text-underline-offset:3px}
-.about-methods{display:grid;gap:.25rem;margin-bottom:0}
-.about-methods dt{font-weight:700}
-.about-methods dd{margin:0 0 .6rem}
-</style>
+<link rel="stylesheet" href="/static/cinematch.css?v=1">
+<script src="/static/cinematch-theme.js?v=1"></script>
 </head>
 <body>
-<header class="site-header">
- <div class="site-bar">
+<div class="workspace">
+ <aside class="workspace-sidebar">
   <a href="#about" class="site-name">CineMatch <small>DA4</small></a>
-  <form class="site-search" id="searchForm" role="search">
-   <input id="query" type="search" aria-label="Tìm theo tên phim" placeholder="Nhập tên phim…" required>
-   <button type="submit">Tìm phim</button>
-  </form>
-  <nav class="site-actions" aria-label="Điều hướng DA4">
-   <a href="#history" class="site-action" id="historyLink">↶ Lịch sử</a>
-   <a href="#favorites" class="site-action" title="Phim đã lưu">♡ Theo dõi</a>
-   <details id="accountMenu"><summary class="site-action" id="accountMenuLabel">Đăng nhập</summary><section class="panel account-popover"><h2>Tài khoản DA4</h2>
-<a id="loginForm" class="site-action" href="/oauth/login">Đăng nhập bằng Shared Auth</a>
-<button id="logoutButton" type="button" class="secondary" hidden>Đăng xuất</button>
-<a id="adminLink" class="site-action" href="/admin" hidden>Quản trị</a>
-<p id="accountStatus" role="status"></p></section></details>
-  </nav>
- </div>
- <nav class="catalog-nav" aria-label="Danh mục phim">
+ <nav class="catalog-nav" aria-label="Điều hướng CineMatch">
   <a href="#about" aria-current="page">Giới thiệu</a>
   <a href="#home">Trang chủ</a>
   <a href="#discover" data-catalog="browse">Khám phá phim</a>
@@ -123,7 +20,14 @@ footer a {color:var(--accent);}
   <a href="#random" data-catalog="random">Ngẫu nhiên</a>
   <a href="#suggestions">Gợi ý</a>
  </nav>
-</header>
+ </aside>
+ <div class="workspace-content">
+  <header class="workspace-search">
+  <form class="site-search" id="searchForm" role="search">
+   <input id="query" type="search" aria-label="Tìm theo tên phim" placeholder="Nhập tên phim…" required>
+   <button type="submit">Tìm phim</button>
+  </form>
+  </header>
 <div class="intro" id="home" hidden><div class="eyebrow">Data Science Project · DA4</div><h1>Gợi ý phim CineMatch</h1><div class="sub">Khám phá phim phù hợp bằng cách kết hợp Collaborative Filtering và Content-Based Filtering trên bộ dữ liệu MovieLens.</div></div>
 <main id="browsePage" hidden>
 <section class="stats" id="stats">
@@ -135,7 +39,7 @@ footer a {color:var(--accent);}
 </section>
 
 <section class="panel" id="favorites"><h2>Gợi ý cho tôi</h2><p class="muted" data-guest-only><a href="/oauth/login">Đăng nhập</a> để lưu phim yêu thích và nhận gợi ý cá nhân.</p><div data-account-only><p class="muted">Lưu tối đa 5 phim vào tài khoản.</p><div id="favoriteMovies"></div><label for="suggestMethod">Cách gợi ý</label> <select id="suggestMethod"><option value="hybrid">Hybrid</option><option value="adjusted">Adjusted Cosine</option></select> <button id="suggestFavorites" class="secondary" type="button">Xem gợi ý cho tôi</button> <button id="exploreFavorites" class="secondary" type="button">Khám phá thêm</button><p id="favoriteStatus" role="status"></p></div></section>
-<section id="discover" class="panel" style="margin-top:18px">
+<section id="discover" class="panel">
  <h2 id="catalogHeading">Khám phá phim</h2>
  <form class="catalog-controls" id="catalogFilters">
   <label>Thể loại<select id="catalogGenre"><option value="">Tất cả</option></select></label>
@@ -160,7 +64,7 @@ footer a {color:var(--accent);}
     <p class="eyebrow">Dự án 4 · MovieLens</p>
     <h1 id="aboutTitle" tabindex="-1">Giới thiệu CineMatch</h1>
     <p class="sub">CineMatch giúp bạn tìm phim tương tự và khám phá gợi ý dựa trên nhiều phim yêu thích. Dự án minh họa cách hệ gợi ý học từ nội dung phim và hành vi chấm điểm.</p>
-    <a href="#suggestions">Thử gợi ý phim →</a>
+    <div class="hero-actions"><a class="hero-primary" href="#discover">Khám phá phim</a><a class="hero-secondary" href="#suggestions">Thử gợi ý phim</a></div>
   </header>
   <section class="panel about-section">
     <h2>Dữ liệu MovieLens</h2>
@@ -192,6 +96,32 @@ footer a {color:var(--accent);}
  <section data-account-only id="historyItems" class="panel" aria-label="Hoạt động gần đây"></section>
 </main>
 <footer>MovieLens latest-small · GroupLens Research, University of Minnesota · Kết quả gợi ý mang tính tham khảo. Poster từ <a href="https://www.themoviedb.org/">TMDB</a>. CineMatch sử dụng dữ liệu TMDB và không được TMDB xác nhận.</footer>
+ </div>
+<aside class="workspace-rail" aria-label="Thông tin tài khoản và giao diện">
+ <section class="rail-block">
+  <h2>Thư viện</h2>
+  <nav class="site-actions" aria-label="Tài khoản và thư viện">
+   <a href="#history" class="site-action" id="historyLink">↶ Lịch sử</a>
+   <a href="#favorites" class="site-action" title="Phim đã lưu">♡ Theo dõi</a>
+  </nav>
+ </section>
+ <section class="rail-block">
+  <h2>Tài khoản</h2>
+  <details id="accountMenu"><summary class="site-action" id="accountMenuLabel">Đăng nhập</summary><section class="panel account-popover"><h2>Tài khoản DA4</h2>
+<a id="loginForm" class="site-action" href="/oauth/login">Đăng nhập bằng Shared Auth</a>
+<button id="logoutButton" type="button" class="secondary" hidden>Đăng xuất</button>
+<a id="adminLink" class="site-action" href="/admin" hidden>Quản trị</a>
+<p id="accountStatus" role="status"></p></section></details>
+ </section>
+ <section class="rail-block">
+  <h2>Giao diện</h2>
+  <div class="theme-controls" role="group" aria-label="Chọn giao diện">
+   <button type="button" data-theme-choice="light" aria-pressed="true">Trắng</button>
+   <button type="button" data-theme-choice="dark" aria-pressed="false">Đen</button>
+  </div>
+ </section>
+</aside>
+</div>
 <script>
 const $=id=>document.getElementById(id);
 async function api(path, method = "GET", body) {
