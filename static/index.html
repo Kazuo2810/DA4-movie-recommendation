@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CineMatch · DA4</title>
-<link rel="stylesheet" href="/static/cinematch.css?v=cinema">
+<link rel="stylesheet" href="/static/cinematch.css?v=posters-search">
 <script src="/static/cinematch-theme.js?v=2"></script>
 </head>
 <body>
@@ -186,10 +186,10 @@
 </div>
 <script>
 const $=id=>document.getElementById(id);
-async function api(path, method = "GET", body) {
+async function api(path, method = "GET", body, signal) {
  const headers = method === "GET" ? {} : {"X-DA4-Request": "1"};
  if (body !== undefined) headers["Content-Type"] = "application/json";
- const response = await fetch(path, {method, headers, body: JSON.stringify(body)});
+ const response = await fetch(path, {method, headers, body: JSON.stringify(body), signal});
  const data = await response.json();
  if (!response.ok) {
   const error = new Error(typeof data.detail === "string" ? data.detail : "Không thể xử lý yêu cầu.");
@@ -203,7 +203,10 @@ let account = null;
 const preferences = new Map();
 let changing = true;
 
-const posterCatalog = api("/static/posters.json?v=1").catch(() => ({}));
+const posterCatalog = Promise.all([
+ api("/static/posters.json?v=1").catch(() => ({})),
+ api("/static/poster-updates.json?v=1").catch(() => ({})),
+]).then(([catalog, updates]) => ({...catalog, ...updates}));
 
 function moviePoster(movie) {
  const poster = document.createElement("div");
@@ -220,10 +223,11 @@ function moviePoster(movie) {
  const title = document.createElement("strong");
  title.textContent = movie.title;
  const label = document.createElement("small");
- label.textContent = "Bìa minh họa · CineMatch";
+ label.textContent = genre && genre !== "(no genres listed)" ? genre : "CineMatch";
  fallback.append(title, label);
  poster.append(fallback);
  posterCatalog.then(paths => {
+  if (!poster.isConnected) return;
   const path = paths[movie.movieId];
   if (typeof path !== "string" || !/^\/[A-Za-z0-9_-]+\.(jpg|png|webp)$/.test(path)) return;
   const image = document.createElement("img");
@@ -649,8 +653,92 @@ async function recommendMovie(id, title) {
   recordHistory({type: "movie", method: "hybrid", label: title.slice(0, 300), items: data.items});
  } catch (error) { $("results").textContent = error.message; }
 }
+function movieAutocomplete(input, choose) {
+ const wrapper = document.createElement("div");
+ wrapper.className = "movie-search-field";
+ input.before(wrapper);
+ wrapper.append(input);
+ const popup = document.createElement("div");
+ popup.className = "movie-suggestions";
+ popup.id = "movie-suggestions-" + (++autocompleteCount);
+ popup.setAttribute("role", "listbox");
+ popup.setAttribute("aria-label", "Tên phim gợi ý");
+ popup.hidden = true;
+ input.setAttribute("role", "combobox");
+ input.setAttribute("aria-autocomplete", "list");
+ input.setAttribute("aria-controls", popup.id);
+ input.setAttribute("aria-expanded", "false");
+ input.autocomplete = "off";
+ wrapper.append(popup);
+
+ let controller, timer, matches = [], active = -1;
+ function close() {
+  clearTimeout(timer);
+  controller?.abort();
+  matches = [];
+  active = -1;
+  popup.hidden = true;
+  input.setAttribute("aria-expanded", "false");
+  input.removeAttribute("aria-activedescendant");
+ }
+ function select(movie) {
+  close();
+  input.value = movie.title;
+  choose(movie);
+ }
+ input.addEventListener("input", () => {
+  close();
+  const q = input.value.trim();
+  if (q.length < 2) return;
+  controller = new AbortController();
+  const {signal} = controller;
+  timer = setTimeout(async () => {
+   try {
+    const data = await api("/api/search?" + new URLSearchParams({q, limit: 6}), "GET", undefined, signal);
+    if (signal.aborted || document.activeElement !== input || !data.items.length) return;
+    matches = data.items;
+    popup.replaceChildren(...matches.map((movie, index) => {
+     const option = document.createElement("div");
+     option.id = popup.id + "-" + index;
+     option.setAttribute("role", "option");
+     option.setAttribute("aria-selected", "false");
+     option.textContent = movie.title;
+     option.addEventListener("pointerdown", event => event.preventDefault());
+     option.addEventListener("click", () => select(movie));
+     return option;
+    }));
+    popup.hidden = false;
+    input.setAttribute("aria-expanded", "true");
+   } catch {
+    // Regular search remains available if suggestions fail.
+   }
+  }, 280);
+ });
+ input.addEventListener("blur", close);
+ input.addEventListener("keydown", event => {
+  if (event.key === "Escape") { close(); return; }
+  if (popup.hidden) return;
+  if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+   event.preventDefault();
+   active = event.key === "ArrowDown" ? (active + 1) % matches.length :
+    (active < 0 ? matches.length - 1 : (active - 1 + matches.length) % matches.length);
+   [...popup.children].forEach((option, index) => option.setAttribute("aria-selected", String(active === index)));
+   input.setAttribute("aria-activedescendant", popup.children[active].id);
+   popup.children[active].scrollIntoView({block: "nearest"});
+  }
+  if (event.key === "Enter" && active >= 0) {
+   event.preventDefault();
+   select(matches[active]);
+  }
+ });
+ return close;
+}
+
+let autocompleteCount = 0;
+const closeMainSuggestions = movieAutocomplete($("query"), () => $("searchForm").requestSubmit());
 $("searchForm").addEventListener("submit", event => {
  event.preventDefault();
+ closeMainSuggestions();
  if (!$("query").value.trim()) return;
  openPage("search");
  $("searchResults").textContent = "Đang tìm phim…";
@@ -689,8 +777,20 @@ function moviePicker(root, title, limit = 5) {
   }));
  }
 
+ function addMovie(movie) {
+  if (limit === 1) selected.clear();
+  if (selected.size >= limit && !selected.has(movie.movieId)) {
+   status.textContent = "Bạn có thể chọn tối đa " + limit + " phim.";
+   return;
+  }
+  selected.set(movie.movieId, movie);
+  status.textContent = "";
+  refresh();
+ }
+
  form.onsubmit = async event => {
   event.preventDefault();
+  closePickerSuggestions();
   const value = query.value.trim();
   if (!value) return;
   const request = ++searchRequest;
@@ -705,16 +805,7 @@ function moviePicker(root, title, limit = 5) {
     add.type = "button";
     add.className = "secondary";
     add.textContent = "+ " + movie.title;
-    add.onclick = () => {
-     if (limit === 1) selected.clear();
-     if (selected.size >= limit && !selected.has(movie.movieId)) {
-      status.textContent = "Bạn có thể chọn tối đa " + limit + " phim.";
-      return;
-     }
-     selected.set(movie.movieId, movie);
-     status.textContent = "";
-     refresh();
-    };
+    add.onclick = () => addMovie(movie);
     return add;
    }));
   } catch (error) {
@@ -722,6 +813,11 @@ function moviePicker(root, title, limit = 5) {
   }
  };
  form.append(query, search);
+ const closePickerSuggestions = movieAutocomplete(query, movie => {
+  searchRequest++;
+  results.replaceChildren();
+  addMovie(movie);
+ });
  box.append(legend, form, results, chosen, status);
  root.append(box);
  return {box, selected, refresh};
