@@ -86,6 +86,14 @@ footer a {color:var(--accent);}
 @media(min-width:900px) {.cards {grid-template-columns:repeat(4,minmax(0,1fr));}}
 @media(max-width:430px) {.cards {grid-template-columns:repeat(2,minmax(0,1fr));}.movie {padding:9px;}.movie button {font-size:12px;padding:6px;}}
 .catalog-nav a[aria-current="page"],.site-actions a[aria-current="page"] {color:var(--accent);background:var(--panel);border-bottom-color:var(--accent);}
+.about-hero{padding:clamp(18px,4vw,36px)}
+.about-hero .eyebrow{margin:0}
+.about-section{margin-top:14px}
+.about-section p,.about-methods dd{color:var(--muted)}
+#about a{color:var(--accent);text-underline-offset:3px}
+.about-methods{display:grid;gap:.25rem;margin-bottom:0}
+.about-methods dt{font-weight:700}
+.about-methods dd{margin:0 0 .6rem}
 </style>
 </head>
 <body>
@@ -113,6 +121,7 @@ footer a {color:var(--accent);}
   <a href="#rated" data-catalog="rated">Đánh giá cao</a>
   <a href="#random" data-catalog="random">Ngẫu nhiên</a>
   <a href="#suggestions">Gợi ý</a>
+  <a href="#about">Giới thiệu</a>
  </nav>
 </header>
 <div class="intro" id="home"><div class="eyebrow">Data Science Project · DA4</div><h1>Gợi ý phim CineMatch</h1><div class="sub">Khám phá phim phù hợp bằng cách kết hợp Collaborative Filtering và Content-Based Filtering trên bộ dữ liệu MovieLens.</div></div>
@@ -145,6 +154,31 @@ footer a {color:var(--accent);}
 </section>
 <section class="results" id="homePopular"><div class="results-head"><h2>Phim phổ biến</h2></div><div class="cards" id="popularResults">Đang tải phim…</div></section>
 <section class="results" id="recommendationPage"><div class="results-head"><h2 id="resultTitle">Kết quả gợi ý</h2><button class="secondary" id="popularShortcut">Xem phim phổ biến</button></div><div class="cards" id="results"><div class="empty">Chọn phim hoặc hồ sơ mẫu để nhận gợi ý.</div></div></section>
+</main>
+<main id="about" hidden>
+  <header class="panel about-hero">
+    <p class="eyebrow">Dự án 4 · MovieLens</p>
+    <h1 id="aboutTitle" tabindex="-1">Giới thiệu CineMatch</h1>
+    <p class="sub">CineMatch giúp bạn tìm phim tương tự và khám phá gợi ý dựa trên nhiều phim yêu thích. Dự án minh họa cách hệ gợi ý học từ nội dung phim và hành vi chấm điểm.</p>
+    <a href="#suggestions">Thử gợi ý phim →</a>
+  </header>
+  <section class="panel about-section">
+    <h2>Dữ liệu MovieLens</h2>
+    <p>Bộ <a href="https://grouplens.org/datasets/movielens/latest/">MovieLens Latest Small của GroupLens</a> có khoảng 100.000 lượt đánh giá của khoảng 600 người dùng trên hơn 9.000 phim. Ứng dụng dùng tên, thể loại, tag và lịch sử chấm điểm. Hồ sơ MovieLens trong bộ mẫu khác với tài khoản Shared Auth của người dùng website.</p>
+  </section>
+  <section class="panel about-section">
+    <h2>Cách hệ thống tạo gợi ý</h2>
+    <dl class="about-methods">
+      <dt>Collaborative Filtering</dt><dd>Tìm những phim có mẫu chấm điểm tương tự nhau từ cộng đồng MovieLens.</dd>
+      <dt>Content-Based Filtering</dt><dd>Biểu diễn thể loại và tag bằng TF-IDF, rồi so sánh mức tương đồng nội dung.</dd>
+      <dt>Hybrid</dt><dd>Kết hợp tín hiệu cộng đồng, nội dung và độ phổ biến. Điểm gợi ý dùng để xếp hạng phim.</dd>
+    </dl>
+  </section>
+  <section class="panel about-section">
+    <h2>Đánh giá và sử dụng</h2>
+    <p>Đánh giá ngoại tuyến giữ lại các tương tác gần nhất của từng người dùng để kiểm tra. Precision@10, Recall@10 và NDCG@10 đo độ phù hợp của danh sách, còn Catalog Coverage đo mức bao phủ danh mục phim.</p>
+    <p>Bạn có thể <a href="#discover">khám phá danh mục</a>, tìm theo tên phim hoặc chọn phim yêu thích để nhận gợi ý. Khi đăng nhập bằng Shared Auth, website có thể lưu phim yêu thích và lịch sử hoạt động theo tài khoản.</p>
+  </section>
 </main>
 <main id="history" hidden>
  <p class="history-notice" data-guest-only><a href="/oauth/login">Đăng nhập</a> để lưu và xem lịch sử phim.</p><p class="muted" data-account-only>100 hoạt động gần nhất được lưu theo tài khoản.</p><p id="historyStatus" role="status"></p>
@@ -531,11 +565,12 @@ function openPage(page) {
 function showCurrentPage() {
  const hash = location.hash.slice(1);
  const page = Object.hasOwn(catalogRoutes, hash) ||
-  ["history","favorites","search","suggestions","recommendations"].includes(hash) ? hash : "home";
+  ["history","favorites","search","suggestions","recommendations","about"].includes(hash) ? hash : "home";
  if (page === currentPage) return;
  currentPage = page;
  $("history").hidden = page !== "history";
- $("browsePage").hidden = page === "history";
+ $("about").hidden = page !== "about";
+ $("browsePage").hidden = page === "history" || page === "about";
  $("home").hidden = page !== "home";
  $("stats").hidden = page !== "home";
  $("samplePage").hidden = page !== "suggestions";
@@ -555,6 +590,7 @@ function showCurrentPage() {
   loadCatalog(1, page === "top" || page === "random" ? page : "browse");
  }
  if (page === "history") $("historyTitle").focus({preventScroll: true});
+ if (page === "about") $("aboutTitle").focus({preventScroll: true});
  window.scrollTo(0, 0);
 }
 window.addEventListener("hashchange", showCurrentPage);
