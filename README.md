@@ -128,3 +128,11 @@ Mở `/admin` bằng tài khoản có quyền quản trị trong Shared Auth. Tr
 danh sách tài khoản trung tâm và cho lọc lịch sử DA4 theo ID Shared Auth, loại
 hoạt động và ngày UTC. Chỉ bản ghi lịch sử người dùng được chọn mới bị xóa sau
 khi xác nhận. PostgreSQL rollback toàn bộ lô nếu bất kỳ bản ghi nào đã mất.
+
+## Gợi ý theo sở thích, gợi ý nhóm và chọn một phim
+
+- **Sở thích của tôi** dùng tối đa ba thể loại và năm phim yêu thích để gợi ý ngay. Lựa chọn được lưu trong phiên của tab.
+- **Gợi ý cho nhóm** hỗ trợ 2–5 thành viên. Web lấy tối đa 30 ứng viên mỗi thành viên. Phim nằm ngoài danh sách của một thành viên nhận điểm 0 cho thành viên đó. Chế độ cân bằng ưu tiên điểm thấp nhất trong nhóm, rồi dùng điểm trung bình để phân xử.
+- **Chọn giúp tôi một phim** ưu tiên ứng viên theo sở thích và áp dụng bộ lọc thể loại/thập niên, phản hồi đã xem, đã ẩn hoặc chấm 1–2 sao. Nếu thiếu ứng viên phù hợp, Web lấy phim phổ biến trong phạm vi bộ lọc. Nút **Đổi phim** tránh lặp lại phim vừa chọn khi có ứng viên khác.
+
+Ba tính năng dùng các endpoint cá nhân hóa và danh mục sẵn có của Model API. Báo cáo đánh giá lưu riêng kết quả Hybrid mặc định, Hybrid dò trọng số trên tập validation, Adjusted Cosine và các phương pháp đối chứng. Tập test dùng phần tương tác mới nhất của từng người, loại các phim đã chấm trong giai đoạn huấn luyện khỏi danh sách đề xuất. Báo cáo cũng đo Hybrid với tối đa 1, 3 và 5 phim thích làm đầu vào. Trọng số dò được dùng trong thực nghiệm so sánh.

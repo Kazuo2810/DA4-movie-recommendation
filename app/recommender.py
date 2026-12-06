@@ -142,7 +142,7 @@ class MovieRecommender:
         return results
 
     def recommend_from_favorites(self, movie_ids, limit=12, method="hybrid",
-                                 weights=None, excluded=(), explore=False):
+                                 weights=None, excluded=(), explore=False, collaborative_weight=0.55):
         seed_ids = [mid for mid in dict.fromkeys(movie_ids) if mid in self.movie_to_idx]
         if method == "adjusted" and self.adjusted_similarity is None:
             raise ValueError("Phiên bản mô hình hiện tại chưa có Adjusted Cosine.")
@@ -164,7 +164,7 @@ class MovieRecommender:
                 "adjusted": collaborative,
                 "collaborative": collaborative,
                 "content": content,
-                "hybrid": 0.55 * collaborative + 0.45 * content,
+                "hybrid": collaborative_weight * collaborative + (1 - collaborative_weight) * content,
             }[method]
 
         excluded_indices = {self.movie_to_idx[mid] for mid in excluded if mid in self.movie_to_idx}

@@ -1,44 +1,1650 @@
 {
   "dataset": "MovieLens latest-small",
-  "evaluation": "per-user temporal holdout; latest 20% of interactions",
+  "evaluation": "Per-user temporal holdout. Latest fraction held out for test; latest 20% of development used for validation. Previously rated films excluded from each ranking.",
+  "test_holdout_fraction": 0.2,
   "relevance_threshold": "rating >= 4.0",
   "k": 10,
   "users_evaluated": 589,
   "test_interactions": 9503,
   "catalog_size": 9742,
   "training_interactions": 79415,
+  "validation_users": 574,
+  "selected_collaborative_weight": 0.85,
+  "validation_metrics": {
+    "0.55": {
+      "precision_at_10": 0.04669,
+      "recall_at_10": 0.07214,
+      "ndcg_at_10": 0.069861,
+      "map_at_10": 0.033309,
+      "hit_rate_at_10": 0.313589,
+      "catalog_coverage": 0.225518
+    },
+    "0.35": {
+      "precision_at_10": 0.019512,
+      "recall_at_10": 0.025018,
+      "ndcg_at_10": 0.028718,
+      "map_at_10": 0.013028,
+      "hit_rate_at_10": 0.141115,
+      "catalog_coverage": 0.243174
+    },
+    "0.7": {
+      "precision_at_10": 0.060279,
+      "recall_at_10": 0.094437,
+      "ndcg_at_10": 0.089655,
+      "map_at_10": 0.044603,
+      "hit_rate_at_10": 0.372822,
+      "catalog_coverage": 0.198111
+    },
+    "0.85": {
+      "precision_at_10": 0.063415,
+      "recall_at_10": 0.09716,
+      "ndcg_at_10": 0.095536,
+      "map_at_10": 0.048652,
+      "hit_rate_at_10": 0.381533,
+      "catalog_coverage": 0.194416
+    }
+  },
+  "cold_start_metrics_by_seed_limit": {
+    "up_to_1": {
+      "precision_at_10": 0.049066,
+      "recall_at_10": 0.059205,
+      "ndcg_at_10": 0.066456,
+      "map_at_10": 0.029415,
+      "hit_rate_at_10": 0.324278,
+      "catalog_coverage": 0.245432
+    },
+    "up_to_3": {
+      "precision_at_10": 0.046859,
+      "recall_at_10": 0.059518,
+      "ndcg_at_10": 0.066456,
+      "map_at_10": 0.031017,
+      "hit_rate_at_10": 0.303905,
+      "catalog_coverage": 0.242661
+    },
+    "up_to_5": {
+      "precision_at_10": 0.047878,
+      "recall_at_10": 0.057802,
+      "ndcg_at_10": 0.067404,
+      "map_at_10": 0.030765,
+      "hit_rate_at_10": 0.327674,
+      "catalog_coverage": 0.236707
+    }
+  },
+  "qualitative_sample": [
+    {
+      "seed": {
+        "movieId": 356,
+        "title": "Forrest Gump (1994)",
+        "genres": "Comedy|Drama|Romance|War",
+        "average_rating": 4.16,
+        "rating_count": 300
+      },
+      "recommendations": [
+        {
+          "movieId": 480,
+          "title": "Jurassic Park (1993)",
+          "genres": "Action|Adventure|Sci-Fi|Thriller",
+          "average_rating": 3.78,
+          "rating_count": 219,
+          "recommendation_score": 0.55,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn"
+          ],
+          "common_raters": 179,
+          "shares_genre": false
+        },
+        {
+          "movieId": 318,
+          "title": "Shawshank Redemption, The (1994)",
+          "genres": "Crime|Drama",
+          "average_rating": 4.42,
+          "rating_count": 278,
+          "recommendation_score": 0.5393,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn",
+            "Có thể loại hoặc thẻ nội dung liên quan"
+          ],
+          "common_raters": 194,
+          "shares_genre": true
+        },
+        {
+          "movieId": 296,
+          "title": "Pulp Fiction (1994)",
+          "genres": "Comedy|Crime|Drama|Thriller",
+          "average_rating": 4.19,
+          "rating_count": 269,
+          "recommendation_score": 0.5236,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn",
+            "Có thể loại hoặc thẻ nội dung liên quan"
+          ],
+          "common_raters": 194,
+          "shares_genre": true
+        },
+        {
+          "movieId": 110,
+          "title": "Braveheart (1995)",
+          "genres": "Action|Drama|War",
+          "average_rating": 4.02,
+          "rating_count": 222,
+          "recommendation_score": 0.5178,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn",
+            "Có thể loại hoặc thẻ nội dung liên quan"
+          ],
+          "common_raters": 167,
+          "shares_genre": true
+        },
+        {
+          "movieId": 593,
+          "title": "Silence of the Lambs, The (1991)",
+          "genres": "Crime|Horror|Thriller",
+          "average_rating": 4.17,
+          "rating_count": 246,
+          "recommendation_score": 0.4951,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn",
+            "Có thể loại hoặc thẻ nội dung liên quan"
+          ],
+          "common_raters": 172,
+          "shares_genre": false
+        },
+        {
+          "movieId": 150,
+          "title": "Apollo 13 (1995)",
+          "genres": "Adventure|Drama|IMAX",
+          "average_rating": 3.83,
+          "rating_count": 185,
+          "recommendation_score": 0.4788,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn",
+            "Có thể loại hoặc thẻ nội dung liên quan"
+          ],
+          "common_raters": 144,
+          "shares_genre": true
+        },
+        {
+          "movieId": 500,
+          "title": "Mrs. Doubtfire (1993)",
+          "genres": "Comedy|Drama",
+          "average_rating": 3.44,
+          "rating_count": 127,
+          "recommendation_score": 0.4748,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn",
+            "Có thể loại hoặc thẻ nội dung liên quan"
+          ],
+          "common_raters": 116,
+          "shares_genre": true
+        },
+        {
+          "movieId": 589,
+          "title": "Terminator 2: Judgment Day (1991)",
+          "genres": "Action|Sci-Fi",
+          "average_rating": 3.95,
+          "rating_count": 198,
+          "recommendation_score": 0.4715,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn",
+            "Có thể loại hoặc thẻ nội dung liên quan"
+          ],
+          "common_raters": 147,
+          "shares_genre": false
+        },
+        {
+          "movieId": 364,
+          "title": "Lion King, The (1994)",
+          "genres": "Adventure|Animation|Children|Drama|Musical|IMAX",
+          "average_rating": 3.95,
+          "rating_count": 151,
+          "recommendation_score": 0.4643,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn",
+            "Có thể loại hoặc thẻ nội dung liên quan"
+          ],
+          "common_raters": 125,
+          "shares_genre": true
+        },
+        {
+          "movieId": 47,
+          "title": "Seven (a.k.a. Se7en) (1995)",
+          "genres": "Mystery|Thriller",
+          "average_rating": 3.94,
+          "rating_count": 170,
+          "recommendation_score": 0.4613,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn"
+          ],
+          "common_raters": 134,
+          "shares_genre": false
+        }
+      ],
+      "same_genre_count": 6,
+      "low_data_seed": false
+    },
+    {
+      "seed": {
+        "movieId": 318,
+        "title": "Shawshank Redemption, The (1994)",
+        "genres": "Crime|Drama",
+        "average_rating": 4.42,
+        "rating_count": 278
+      },
+      "recommendations": [
+        {
+          "movieId": 296,
+          "title": "Pulp Fiction (1994)",
+          "genres": "Comedy|Crime|Drama|Thriller",
+          "average_rating": 4.19,
+          "rating_count": 269,
+          "recommendation_score": 0.5536,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn",
+            "Có thể loại hoặc thẻ nội dung liên quan"
+          ],
+          "common_raters": 188,
+          "shares_genre": true
+        },
+        {
+          "movieId": 356,
+          "title": "Forrest Gump (1994)",
+          "genres": "Comedy|Drama|Romance|War",
+          "average_rating": 4.16,
+          "rating_count": 300,
+          "recommendation_score": 0.5455,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn",
+            "Có thể loại hoặc thẻ nội dung liên quan"
+          ],
+          "common_raters": 194,
+          "shares_genre": true
+        },
+        {
+          "movieId": 593,
+          "title": "Silence of the Lambs, The (1991)",
+          "genres": "Crime|Horror|Thriller",
+          "average_rating": 4.17,
+          "rating_count": 246,
+          "recommendation_score": 0.5124,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn",
+            "Có thể loại hoặc thẻ nội dung liên quan"
+          ],
+          "common_raters": 168,
+          "shares_genre": true
+        },
+        {
+          "movieId": 2959,
+          "title": "Fight Club (1999)",
+          "genres": "Action|Crime|Drama|Thriller",
+          "average_rating": 4.26,
+          "rating_count": 195,
+          "recommendation_score": 0.4958,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn",
+            "Có thể loại hoặc thẻ nội dung liên quan"
+          ],
+          "common_raters": 143,
+          "shares_genre": true
+        },
+        {
+          "movieId": 527,
+          "title": "Schindler's List (1993)",
+          "genres": "Drama|War",
+          "average_rating": 4.2,
+          "rating_count": 186,
+          "recommendation_score": 0.488,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn",
+            "Có thể loại hoặc thẻ nội dung liên quan"
+          ],
+          "common_raters": 135,
+          "shares_genre": true
+        },
+        {
+          "movieId": 50,
+          "title": "Usual Suspects, The (1995)",
+          "genres": "Crime|Mystery|Thriller",
+          "average_rating": 4.25,
+          "rating_count": 178,
+          "recommendation_score": 0.4818,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn",
+            "Có thể loại hoặc thẻ nội dung liên quan"
+          ],
+          "common_raters": 133,
+          "shares_genre": true
+        },
+        {
+          "movieId": 110,
+          "title": "Braveheart (1995)",
+          "genres": "Action|Drama|War",
+          "average_rating": 4.02,
+          "rating_count": 222,
+          "recommendation_score": 0.4597,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn",
+            "Có thể loại hoặc thẻ nội dung liên quan"
+          ],
+          "common_raters": 145,
+          "shares_genre": true
+        },
+        {
+          "movieId": 150,
+          "title": "Apollo 13 (1995)",
+          "genres": "Adventure|Drama|IMAX",
+          "average_rating": 3.83,
+          "rating_count": 185,
+          "recommendation_score": 0.4589,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn",
+            "Có thể loại hoặc thẻ nội dung liên quan"
+          ],
+          "common_raters": 131,
+          "shares_genre": true
+        },
+        {
+          "movieId": 858,
+          "title": "Godfather, The (1972)",
+          "genres": "Crime|Drama",
+          "average_rating": 4.33,
+          "rating_count": 173,
+          "recommendation_score": 0.4563,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn",
+            "Có thể loại hoặc thẻ nội dung liên quan"
+          ],
+          "common_raters": 117,
+          "shares_genre": true
+        },
+        {
+          "movieId": 2571,
+          "title": "Matrix, The (1999)",
+          "genres": "Action|Sci-Fi|Thriller",
+          "average_rating": 4.19,
+          "rating_count": 257,
+          "recommendation_score": 0.4477,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn"
+          ],
+          "common_raters": 153,
+          "shares_genre": false
+        }
+      ],
+      "same_genre_count": 9,
+      "low_data_seed": false
+    },
+    {
+      "seed": {
+        "movieId": 296,
+        "title": "Pulp Fiction (1994)",
+        "genres": "Comedy|Crime|Drama|Thriller",
+        "average_rating": 4.19,
+        "rating_count": 269
+      },
+      "recommendations": [
+        {
+          "movieId": 593,
+          "title": "Silence of the Lambs, The (1991)",
+          "genres": "Crime|Horror|Thriller",
+          "average_rating": 4.17,
+          "rating_count": 246,
+          "recommendation_score": 0.57,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn",
+            "Có thể loại hoặc thẻ nội dung liên quan"
+          ],
+          "common_raters": 183,
+          "shares_genre": true
+        },
+        {
+          "movieId": 47,
+          "title": "Seven (a.k.a. Se7en) (1995)",
+          "genres": "Mystery|Thriller",
+          "average_rating": 3.94,
+          "rating_count": 170,
+          "recommendation_score": 0.5216,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn",
+            "Có thể loại hoặc thẻ nội dung liên quan"
+          ],
+          "common_raters": 140,
+          "shares_genre": true
+        },
+        {
+          "movieId": 318,
+          "title": "Shawshank Redemption, The (1994)",
+          "genres": "Crime|Drama",
+          "average_rating": 4.42,
+          "rating_count": 278,
+          "recommendation_score": 0.5214,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn",
+            "Có thể loại hoặc thẻ nội dung liên quan"
+          ],
+          "common_raters": 188,
+          "shares_genre": true
+        },
+        {
+          "movieId": 1089,
+          "title": "Reservoir Dogs (1992)",
+          "genres": "Crime|Mystery|Thriller",
+          "average_rating": 4.19,
+          "rating_count": 113,
+          "recommendation_score": 0.5204,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn",
+            "Có thể loại hoặc thẻ nội dung liên quan"
+          ],
+          "common_raters": 93,
+          "shares_genre": true
+        },
+        {
+          "movieId": 2959,
+          "title": "Fight Club (1999)",
+          "genres": "Action|Crime|Drama|Thriller",
+          "average_rating": 4.26,
+          "rating_count": 195,
+          "recommendation_score": 0.5145,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn",
+            "Có thể loại hoặc thẻ nội dung liên quan"
+          ],
+          "common_raters": 132,
+          "shares_genre": true
+        },
+        {
+          "movieId": 356,
+          "title": "Forrest Gump (1994)",
+          "genres": "Comedy|Drama|Romance|War",
+          "average_rating": 4.16,
+          "rating_count": 300,
+          "recommendation_score": 0.4986,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn",
+            "Có thể loại hoặc thẻ nội dung liên quan"
+          ],
+          "common_raters": 194,
+          "shares_genre": true
+        },
+        {
+          "movieId": 50,
+          "title": "Usual Suspects, The (1995)",
+          "genres": "Crime|Mystery|Thriller",
+          "average_rating": 4.25,
+          "rating_count": 178,
+          "recommendation_score": 0.4986,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn",
+            "Có thể loại hoặc thẻ nội dung liên quan"
+          ],
+          "common_raters": 133,
+          "shares_genre": true
+        },
+        {
+          "movieId": 110,
+          "title": "Braveheart (1995)",
+          "genres": "Action|Drama|War",
+          "average_rating": 4.02,
+          "rating_count": 222,
+          "recommendation_score": 0.4657,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn",
+            "Có thể loại hoặc thẻ nội dung liên quan"
+          ],
+          "common_raters": 155,
+          "shares_genre": true
+        },
+        {
+          "movieId": 480,
+          "title": "Jurassic Park (1993)",
+          "genres": "Action|Adventure|Sci-Fi|Thriller",
+          "average_rating": 3.78,
+          "rating_count": 219,
+          "recommendation_score": 0.4611,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn",
+            "Có thể loại hoặc thẻ nội dung liên quan"
+          ],
+          "common_raters": 153,
+          "shares_genre": true
+        },
+        {
+          "movieId": 608,
+          "title": "Fargo (1996)",
+          "genres": "Comedy|Crime|Drama|Thriller",
+          "average_rating": 4.15,
+          "rating_count": 154,
+          "recommendation_score": 0.461,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn",
+            "Có thể loại hoặc thẻ nội dung liên quan"
+          ],
+          "common_raters": 116,
+          "shares_genre": true
+        }
+      ],
+      "same_genre_count": 10,
+      "low_data_seed": false
+    },
+    {
+      "seed": {
+        "movieId": 2571,
+        "title": "Matrix, The (1999)",
+        "genres": "Action|Sci-Fi|Thriller",
+        "average_rating": 4.19,
+        "rating_count": 257
+      },
+      "recommendations": [
+        {
+          "movieId": 1196,
+          "title": "Star Wars: Episode V - The Empire Strikes Back (1980)",
+          "genres": "Action|Adventure|Sci-Fi",
+          "average_rating": 4.25,
+          "rating_count": 190,
+          "recommendation_score": 0.5819,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn",
+            "Có thể loại hoặc thẻ nội dung liên quan"
+          ],
+          "common_raters": 154,
+          "shares_genre": true
+        },
+        {
+          "movieId": 260,
+          "title": "Star Wars: Episode IV - A New Hope (1977)",
+          "genres": "Action|Adventure|Sci-Fi",
+          "average_rating": 4.23,
+          "rating_count": 233,
+          "recommendation_score": 0.579,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn",
+            "Có thể loại hoặc thẻ nội dung liên quan"
+          ],
+          "common_raters": 166,
+          "shares_genre": true
+        },
+        {
+          "movieId": 2959,
+          "title": "Fight Club (1999)",
+          "genres": "Action|Crime|Drama|Thriller",
+          "average_rating": 4.26,
+          "rating_count": 195,
+          "recommendation_score": 0.5603,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn",
+            "Có thể loại hoặc thẻ nội dung liên quan"
+          ],
+          "common_raters": 157,
+          "shares_genre": true
+        },
+        {
+          "movieId": 1240,
+          "title": "Terminator, The (1984)",
+          "genres": "Action|Sci-Fi|Thriller",
+          "average_rating": 3.9,
+          "rating_count": 119,
+          "recommendation_score": 0.5453,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn",
+            "Có thể loại hoặc thẻ nội dung liên quan"
+          ],
+          "common_raters": 105,
+          "shares_genre": true
+        },
+        {
+          "movieId": 2028,
+          "title": "Saving Private Ryan (1998)",
+          "genres": "Action|Drama|War",
+          "average_rating": 4.14,
+          "rating_count": 174,
+          "recommendation_score": 0.5402,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn",
+            "Có thể loại hoặc thẻ nội dung liên quan"
+          ],
+          "common_raters": 141,
+          "shares_genre": true
+        },
+        {
+          "movieId": 1210,
+          "title": "Star Wars: Episode VI - Return of the Jedi (1983)",
+          "genres": "Action|Adventure|Sci-Fi",
+          "average_rating": 4.21,
+          "rating_count": 175,
+          "recommendation_score": 0.5349,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn",
+            "Có thể loại hoặc thẻ nội dung liên quan"
+          ],
+          "common_raters": 135,
+          "shares_genre": true
+        },
+        {
+          "movieId": 1527,
+          "title": "Fifth Element, The (1997)",
+          "genres": "Action|Adventure|Comedy|Sci-Fi",
+          "average_rating": 3.76,
+          "rating_count": 101,
+          "recommendation_score": 0.5256,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn",
+            "Có thể loại hoặc thẻ nội dung liên quan"
+          ],
+          "common_raters": 89,
+          "shares_genre": true
+        },
+        {
+          "movieId": 1580,
+          "title": "Men in Black (a.k.a. MIB) (1997)",
+          "genres": "Action|Comedy|Sci-Fi",
+          "average_rating": 3.47,
+          "rating_count": 148,
+          "recommendation_score": 0.5219,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn",
+            "Có thể loại hoặc thẻ nội dung liên quan"
+          ],
+          "common_raters": 116,
+          "shares_genre": true
+        },
+        {
+          "movieId": 5349,
+          "title": "Spider-Man (2002)",
+          "genres": "Action|Adventure|Sci-Fi|Thriller",
+          "average_rating": 3.6,
+          "rating_count": 103,
+          "recommendation_score": 0.5165,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn",
+            "Có thể loại hoặc thẻ nội dung liên quan"
+          ],
+          "common_raters": 89,
+          "shares_genre": true
+        },
+        {
+          "movieId": 7153,
+          "title": "Lord of the Rings: The Return of the King, The (2003)",
+          "genres": "Action|Adventure|Drama|Fantasy",
+          "average_rating": 4.15,
+          "rating_count": 172,
+          "recommendation_score": 0.5155,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn",
+            "Có thể loại hoặc thẻ nội dung liên quan"
+          ],
+          "common_raters": 137,
+          "shares_genre": true
+        }
+      ],
+      "same_genre_count": 10,
+      "low_data_seed": false
+    },
+    {
+      "seed": {
+        "movieId": 593,
+        "title": "Silence of the Lambs, The (1991)",
+        "genres": "Crime|Horror|Thriller",
+        "average_rating": 4.17,
+        "rating_count": 246
+      },
+      "recommendations": [
+        {
+          "movieId": 296,
+          "title": "Pulp Fiction (1994)",
+          "genres": "Comedy|Crime|Drama|Thriller",
+          "average_rating": 4.19,
+          "rating_count": 269,
+          "recommendation_score": 0.57,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn",
+            "Có thể loại hoặc thẻ nội dung liên quan"
+          ],
+          "common_raters": 183,
+          "shares_genre": true
+        },
+        {
+          "movieId": 318,
+          "title": "Shawshank Redemption, The (1994)",
+          "genres": "Crime|Drama",
+          "average_rating": 4.42,
+          "rating_count": 278,
+          "recommendation_score": 0.4827,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn",
+            "Có thể loại hoặc thẻ nội dung liên quan"
+          ],
+          "common_raters": 168,
+          "shares_genre": true
+        },
+        {
+          "movieId": 47,
+          "title": "Seven (a.k.a. Se7en) (1995)",
+          "genres": "Mystery|Thriller",
+          "average_rating": 3.94,
+          "rating_count": 170,
+          "recommendation_score": 0.4782,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn",
+            "Có thể loại hoặc thẻ nội dung liên quan"
+          ],
+          "common_raters": 127,
+          "shares_genre": true
+        },
+        {
+          "movieId": 356,
+          "title": "Forrest Gump (1994)",
+          "genres": "Comedy|Drama|Romance|War",
+          "average_rating": 4.16,
+          "rating_count": 300,
+          "recommendation_score": 0.4715,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn",
+            "Có thể loại hoặc thẻ nội dung liên quan"
+          ],
+          "common_raters": 172,
+          "shares_genre": false
+        },
+        {
+          "movieId": 50,
+          "title": "Usual Suspects, The (1995)",
+          "genres": "Crime|Mystery|Thriller",
+          "average_rating": 4.25,
+          "rating_count": 178,
+          "recommendation_score": 0.4678,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn",
+            "Có thể loại hoặc thẻ nội dung liên quan"
+          ],
+          "common_raters": 118,
+          "shares_genre": true
+        },
+        {
+          "movieId": 589,
+          "title": "Terminator 2: Judgment Day (1991)",
+          "genres": "Action|Sci-Fi",
+          "average_rating": 3.95,
+          "rating_count": 198,
+          "recommendation_score": 0.4532,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn",
+            "Có thể loại hoặc thẻ nội dung liên quan"
+          ],
+          "common_raters": 128,
+          "shares_genre": false
+        },
+        {
+          "movieId": 527,
+          "title": "Schindler's List (1993)",
+          "genres": "Drama|War",
+          "average_rating": 4.2,
+          "rating_count": 186,
+          "recommendation_score": 0.4456,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn",
+            "Có thể loại hoặc thẻ nội dung liên quan"
+          ],
+          "common_raters": 122,
+          "shares_genre": false
+        },
+        {
+          "movieId": 480,
+          "title": "Jurassic Park (1993)",
+          "genres": "Action|Adventure|Sci-Fi|Thriller",
+          "average_rating": 3.78,
+          "rating_count": 219,
+          "recommendation_score": 0.4369,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn",
+            "Có thể loại hoặc thẻ nội dung liên quan"
+          ],
+          "common_raters": 135,
+          "shares_genre": true
+        },
+        {
+          "movieId": 110,
+          "title": "Braveheart (1995)",
+          "genres": "Action|Drama|War",
+          "average_rating": 4.02,
+          "rating_count": 222,
+          "recommendation_score": 0.4366,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn",
+            "Có thể loại hoặc thẻ nội dung liên quan"
+          ],
+          "common_raters": 135,
+          "shares_genre": false
+        },
+        {
+          "movieId": 457,
+          "title": "Fugitive, The (1993)",
+          "genres": "Thriller",
+          "average_rating": 4.02,
+          "rating_count": 170,
+          "recommendation_score": 0.432,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn",
+            "Có thể loại hoặc thẻ nội dung liên quan"
+          ],
+          "common_raters": 117,
+          "shares_genre": true
+        }
+      ],
+      "same_genre_count": 6,
+      "low_data_seed": false
+    },
+    {
+      "seed": {
+        "movieId": 260,
+        "title": "Star Wars: Episode IV - A New Hope (1977)",
+        "genres": "Action|Adventure|Sci-Fi",
+        "average_rating": 4.23,
+        "rating_count": 233
+      },
+      "recommendations": [
+        {
+          "movieId": 1210,
+          "title": "Star Wars: Episode VI - Return of the Jedi (1983)",
+          "genres": "Action|Adventure|Sci-Fi",
+          "average_rating": 4.21,
+          "rating_count": 175,
+          "recommendation_score": 0.6907,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn",
+            "Có thể loại hoặc thẻ nội dung liên quan"
+          ],
+          "common_raters": 151,
+          "shares_genre": true
+        },
+        {
+          "movieId": 1196,
+          "title": "Star Wars: Episode V - The Empire Strikes Back (1980)",
+          "genres": "Action|Adventure|Sci-Fi",
+          "average_rating": 4.25,
+          "rating_count": 190,
+          "recommendation_score": 0.6872,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn",
+            "Có thể loại hoặc thẻ nội dung liên quan"
+          ],
+          "common_raters": 171,
+          "shares_genre": true
+        },
+        {
+          "movieId": 1200,
+          "title": "Aliens (1986)",
+          "genres": "Action|Adventure|Horror|Sci-Fi",
+          "average_rating": 3.98,
+          "rating_count": 105,
+          "recommendation_score": 0.5274,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn",
+            "Có thể loại hoặc thẻ nội dung liên quan"
+          ],
+          "common_raters": 85,
+          "shares_genre": true
+        },
+        {
+          "movieId": 2571,
+          "title": "Matrix, The (1999)",
+          "genres": "Action|Sci-Fi|Thriller",
+          "average_rating": 4.19,
+          "rating_count": 257,
+          "recommendation_score": 0.4911,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn",
+            "Có thể loại hoặc thẻ nội dung liên quan"
+          ],
+          "common_raters": 166,
+          "shares_genre": true
+        },
+        {
+          "movieId": 780,
+          "title": "Independence Day (a.k.a. ID4) (1996)",
+          "genres": "Action|Adventure|Sci-Fi|Thriller",
+          "average_rating": 3.44,
+          "rating_count": 174,
+          "recommendation_score": 0.4651,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn",
+            "Có thể loại hoặc thẻ nội dung liên quan"
+          ],
+          "common_raters": 118,
+          "shares_genre": true
+        },
+        {
+          "movieId": 1240,
+          "title": "Terminator, The (1984)",
+          "genres": "Action|Sci-Fi|Thriller",
+          "average_rating": 3.9,
+          "rating_count": 119,
+          "recommendation_score": 0.4537,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn",
+            "Có thể loại hoặc thẻ nội dung liên quan"
+          ],
+          "common_raters": 96,
+          "shares_genre": true
+        },
+        {
+          "movieId": 1198,
+          "title": "Raiders of the Lost Ark (Indiana Jones and the Raiders of the Lost Ark) (1981)",
+          "genres": "Action|Adventure",
+          "average_rating": 4.22,
+          "rating_count": 174,
+          "recommendation_score": 0.4533,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn",
+            "Có thể loại hoặc thẻ nội dung liên quan"
+          ],
+          "common_raters": 134,
+          "shares_genre": true
+        },
+        {
+          "movieId": 1270,
+          "title": "Back to the Future (1985)",
+          "genres": "Adventure|Comedy|Sci-Fi",
+          "average_rating": 4.03,
+          "rating_count": 150,
+          "recommendation_score": 0.4491,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn",
+            "Có thể loại hoặc thẻ nội dung liên quan"
+          ],
+          "common_raters": 108,
+          "shares_genre": true
+        },
+        {
+          "movieId": 480,
+          "title": "Jurassic Park (1993)",
+          "genres": "Action|Adventure|Sci-Fi|Thriller",
+          "average_rating": 3.78,
+          "rating_count": 219,
+          "recommendation_score": 0.4398,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn",
+            "Có thể loại hoặc thẻ nội dung liên quan"
+          ],
+          "common_raters": 124,
+          "shares_genre": true
+        },
+        {
+          "movieId": 1580,
+          "title": "Men in Black (a.k.a. MIB) (1997)",
+          "genres": "Action|Comedy|Sci-Fi",
+          "average_rating": 3.47,
+          "rating_count": 148,
+          "recommendation_score": 0.4363,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn",
+            "Có thể loại hoặc thẻ nội dung liên quan"
+          ],
+          "common_raters": 105,
+          "shares_genre": true
+        }
+      ],
+      "same_genre_count": 10,
+      "low_data_seed": false
+    },
+    {
+      "seed": {
+        "movieId": 1,
+        "title": "Toy Story (1995)",
+        "genres": "Adventure|Animation|Children|Comedy|Fantasy",
+        "average_rating": 3.94,
+        "rating_count": 196
+      },
+      "recommendations": [
+        {
+          "movieId": 3114,
+          "title": "Toy Story 2 (1999)",
+          "genres": "Adventure|Animation|Children|Comedy|Fantasy",
+          "average_rating": 3.86,
+          "rating_count": 84,
+          "recommendation_score": 0.7092,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn",
+            "Có thể loại hoặc thẻ nội dung liên quan"
+          ],
+          "common_raters": 69,
+          "shares_genre": true
+        },
+        {
+          "movieId": 4886,
+          "title": "Monsters, Inc. (2001)",
+          "genres": "Adventure|Animation|Children|Comedy|Fantasy",
+          "average_rating": 3.9,
+          "rating_count": 117,
+          "recommendation_score": 0.6647,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn",
+            "Có thể loại hoặc thẻ nội dung liên quan"
+          ],
+          "common_raters": 77,
+          "shares_genre": true
+        },
+        {
+          "movieId": 4306,
+          "title": "Shrek (2001)",
+          "genres": "Adventure|Animation|Children|Comedy|Fantasy|Romance",
+          "average_rating": 3.88,
+          "rating_count": 152,
+          "recommendation_score": 0.5986,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn",
+            "Có thể loại hoặc thẻ nội dung liên quan"
+          ],
+          "common_raters": 91,
+          "shares_genre": true
+        },
+        {
+          "movieId": 588,
+          "title": "Aladdin (1992)",
+          "genres": "Adventure|Animation|Children|Comedy|Musical",
+          "average_rating": 3.78,
+          "rating_count": 168,
+          "recommendation_score": 0.5933,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn",
+            "Có thể loại hoặc thẻ nội dung liên quan"
+          ],
+          "common_raters": 96,
+          "shares_genre": true
+        },
+        {
+          "movieId": 1073,
+          "title": "Willy Wonka & the Chocolate Factory (1971)",
+          "genres": "Children|Comedy|Fantasy|Musical",
+          "average_rating": 3.88,
+          "rating_count": 93,
+          "recommendation_score": 0.5923,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn",
+            "Có thể loại hoặc thẻ nội dung liên quan"
+          ],
+          "common_raters": 68,
+          "shares_genre": true
+        },
+        {
+          "movieId": 780,
+          "title": "Independence Day (a.k.a. ID4) (1996)",
+          "genres": "Action|Adventure|Sci-Fi|Thriller",
+          "average_rating": 3.44,
+          "rating_count": 174,
+          "recommendation_score": 0.5597,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn",
+            "Có thể loại hoặc thẻ nội dung liên quan"
+          ],
+          "common_raters": 108,
+          "shares_genre": true
+        },
+        {
+          "movieId": 1265,
+          "title": "Groundhog Day (1993)",
+          "genres": "Comedy|Fantasy|Romance",
+          "average_rating": 3.95,
+          "rating_count": 124,
+          "recommendation_score": 0.5582,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn",
+            "Có thể loại hoặc thẻ nội dung liên quan"
+          ],
+          "common_raters": 81,
+          "shares_genre": true
+        },
+        {
+          "movieId": 480,
+          "title": "Jurassic Park (1993)",
+          "genres": "Action|Adventure|Sci-Fi|Thriller",
+          "average_rating": 3.78,
+          "rating_count": 219,
+          "recommendation_score": 0.5383,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn",
+            "Có thể loại hoặc thẻ nội dung liên quan"
+          ],
+          "common_raters": 118,
+          "shares_genre": true
+        },
+        {
+          "movieId": 260,
+          "title": "Star Wars: Episode IV - A New Hope (1977)",
+          "genres": "Action|Adventure|Sci-Fi",
+          "average_rating": 4.23,
+          "rating_count": 233,
+          "recommendation_score": 0.5368,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn",
+            "Có thể loại hoặc thẻ nội dung liên quan"
+          ],
+          "common_raters": 121,
+          "shares_genre": true
+        },
+        {
+          "movieId": 364,
+          "title": "Lion King, The (1994)",
+          "genres": "Adventure|Animation|Children|Drama|Musical|IMAX",
+          "average_rating": 3.95,
+          "rating_count": 151,
+          "recommendation_score": 0.5187,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn",
+            "Có thể loại hoặc thẻ nội dung liên quan"
+          ],
+          "common_raters": 92,
+          "shares_genre": true
+        }
+      ],
+      "same_genre_count": 10,
+      "low_data_seed": false
+    },
+    {
+      "seed": {
+        "movieId": 150,
+        "title": "Apollo 13 (1995)",
+        "genres": "Adventure|Drama|IMAX",
+        "average_rating": 3.83,
+        "rating_count": 185
+      },
+      "recommendations": [
+        {
+          "movieId": 590,
+          "title": "Dances with Wolves (1990)",
+          "genres": "Adventure|Drama|Western",
+          "average_rating": 3.85,
+          "rating_count": 146,
+          "recommendation_score": 0.5648,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn",
+            "Có thể loại hoặc thẻ nội dung liên quan"
+          ],
+          "common_raters": 105,
+          "shares_genre": true
+        },
+        {
+          "movieId": 457,
+          "title": "Fugitive, The (1993)",
+          "genres": "Thriller",
+          "average_rating": 4.02,
+          "rating_count": 170,
+          "recommendation_score": 0.55,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn"
+          ],
+          "common_raters": 113,
+          "shares_genre": false
+        },
+        {
+          "movieId": 480,
+          "title": "Jurassic Park (1993)",
+          "genres": "Action|Adventure|Sci-Fi|Thriller",
+          "average_rating": 3.78,
+          "rating_count": 219,
+          "recommendation_score": 0.5427,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn",
+            "Có thể loại hoặc thẻ nội dung liên quan"
+          ],
+          "common_raters": 122,
+          "shares_genre": true
+        },
+        {
+          "movieId": 380,
+          "title": "True Lies (1994)",
+          "genres": "Action|Adventure|Comedy|Romance|Thriller",
+          "average_rating": 3.47,
+          "rating_count": 168,
+          "recommendation_score": 0.5341,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn",
+            "Có thể loại hoặc thẻ nội dung liên quan"
+          ],
+          "common_raters": 108,
+          "shares_genre": true
+        },
+        {
+          "movieId": 356,
+          "title": "Forrest Gump (1994)",
+          "genres": "Comedy|Drama|Romance|War",
+          "average_rating": 4.16,
+          "rating_count": 300,
+          "recommendation_score": 0.5283,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn",
+            "Có thể loại hoặc thẻ nội dung liên quan"
+          ],
+          "common_raters": 144,
+          "shares_genre": true
+        },
+        {
+          "movieId": 592,
+          "title": "Batman (1989)",
+          "genres": "Action|Crime|Thriller",
+          "average_rating": 3.39,
+          "rating_count": 174,
+          "recommendation_score": 0.517,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn"
+          ],
+          "common_raters": 113,
+          "shares_genre": false
+        },
+        {
+          "movieId": 588,
+          "title": "Aladdin (1992)",
+          "genres": "Adventure|Animation|Children|Comedy|Musical",
+          "average_rating": 3.78,
+          "rating_count": 168,
+          "recommendation_score": 0.5157,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn",
+            "Có thể loại hoặc thẻ nội dung liên quan"
+          ],
+          "common_raters": 104,
+          "shares_genre": true
+        },
+        {
+          "movieId": 110,
+          "title": "Braveheart (1995)",
+          "genres": "Action|Drama|War",
+          "average_rating": 4.02,
+          "rating_count": 222,
+          "recommendation_score": 0.5113,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn",
+            "Có thể loại hoặc thẻ nội dung liên quan"
+          ],
+          "common_raters": 120,
+          "shares_genre": true
+        },
+        {
+          "movieId": 153,
+          "title": "Batman Forever (1995)",
+          "genres": "Action|Adventure|Comedy|Crime",
+          "average_rating": 2.95,
+          "rating_count": 129,
+          "recommendation_score": 0.5052,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn",
+            "Có thể loại hoặc thẻ nội dung liên quan"
+          ],
+          "common_raters": 92,
+          "shares_genre": true
+        },
+        {
+          "movieId": 318,
+          "title": "Shawshank Redemption, The (1994)",
+          "genres": "Crime|Drama",
+          "average_rating": 4.42,
+          "rating_count": 278,
+          "recommendation_score": 0.5006,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn",
+            "Có thể loại hoặc thẻ nội dung liên quan"
+          ],
+          "common_raters": 131,
+          "shares_genre": true
+        }
+      ],
+      "same_genre_count": 8,
+      "low_data_seed": false
+    },
+    {
+      "seed": {
+        "movieId": 50,
+        "title": "Usual Suspects, The (1995)",
+        "genres": "Crime|Mystery|Thriller",
+        "average_rating": 4.25,
+        "rating_count": 178
+      },
+      "recommendations": [
+        {
+          "movieId": 47,
+          "title": "Seven (a.k.a. Se7en) (1995)",
+          "genres": "Mystery|Thriller",
+          "average_rating": 3.94,
+          "rating_count": 170,
+          "recommendation_score": 0.6278,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn",
+            "Có thể loại hoặc thẻ nội dung liên quan"
+          ],
+          "common_raters": 103,
+          "shares_genre": true
+        },
+        {
+          "movieId": 4226,
+          "title": "Memento (2000)",
+          "genres": "Mystery|Thriller",
+          "average_rating": 4.13,
+          "rating_count": 136,
+          "recommendation_score": 0.5795,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn",
+            "Có thể loại hoặc thẻ nội dung liên quan"
+          ],
+          "common_raters": 77,
+          "shares_genre": true
+        },
+        {
+          "movieId": 296,
+          "title": "Pulp Fiction (1994)",
+          "genres": "Comedy|Crime|Drama|Thriller",
+          "average_rating": 4.19,
+          "rating_count": 269,
+          "recommendation_score": 0.5656,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn",
+            "Có thể loại hoặc thẻ nội dung liên quan"
+          ],
+          "common_raters": 133,
+          "shares_genre": true
+        },
+        {
+          "movieId": 1089,
+          "title": "Reservoir Dogs (1992)",
+          "genres": "Crime|Mystery|Thriller",
+          "average_rating": 4.19,
+          "rating_count": 113,
+          "recommendation_score": 0.549,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn",
+            "Có thể loại hoặc thẻ nội dung liên quan"
+          ],
+          "common_raters": 84,
+          "shares_genre": true
+        },
+        {
+          "movieId": 2959,
+          "title": "Fight Club (1999)",
+          "genres": "Action|Crime|Drama|Thriller",
+          "average_rating": 4.26,
+          "rating_count": 195,
+          "recommendation_score": 0.5302,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn",
+            "Có thể loại hoặc thẻ nội dung liên quan"
+          ],
+          "common_raters": 99,
+          "shares_genre": true
+        },
+        {
+          "movieId": 593,
+          "title": "Silence of the Lambs, The (1991)",
+          "genres": "Crime|Horror|Thriller",
+          "average_rating": 4.17,
+          "rating_count": 246,
+          "recommendation_score": 0.5283,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn",
+            "Có thể loại hoặc thẻ nội dung liên quan"
+          ],
+          "common_raters": 118,
+          "shares_genre": true
+        },
+        {
+          "movieId": 318,
+          "title": "Shawshank Redemption, The (1994)",
+          "genres": "Crime|Drama",
+          "average_rating": 4.42,
+          "rating_count": 278,
+          "recommendation_score": 0.5162,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn",
+            "Có thể loại hoặc thẻ nội dung liên quan"
+          ],
+          "common_raters": 133,
+          "shares_genre": true
+        },
+        {
+          "movieId": 858,
+          "title": "Godfather, The (1972)",
+          "genres": "Crime|Drama",
+          "average_rating": 4.33,
+          "rating_count": 173,
+          "recommendation_score": 0.5092,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn",
+            "Có thể loại hoặc thẻ nội dung liên quan"
+          ],
+          "common_raters": 100,
+          "shares_genre": true
+        },
+        {
+          "movieId": 608,
+          "title": "Fargo (1996)",
+          "genres": "Comedy|Crime|Drama|Thriller",
+          "average_rating": 4.15,
+          "rating_count": 154,
+          "recommendation_score": 0.5089,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn",
+            "Có thể loại hoặc thẻ nội dung liên quan"
+          ],
+          "common_raters": 98,
+          "shares_genre": true
+        },
+        {
+          "movieId": 1213,
+          "title": "Goodfellas (1990)",
+          "genres": "Crime|Drama",
+          "average_rating": 4.24,
+          "rating_count": 106,
+          "recommendation_score": 0.4978,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn",
+            "Có thể loại hoặc thẻ nội dung liên quan"
+          ],
+          "common_raters": 78,
+          "shares_genre": true
+        }
+      ],
+      "same_genre_count": 10,
+      "low_data_seed": false
+    },
+    {
+      "seed": {
+        "movieId": 588,
+        "title": "Aladdin (1992)",
+        "genres": "Adventure|Animation|Children|Comedy|Musical",
+        "average_rating": 3.78,
+        "rating_count": 168
+      },
+      "recommendations": [
+        {
+          "movieId": 595,
+          "title": "Beauty and the Beast (1991)",
+          "genres": "Animation|Children|Fantasy|Musical|Romance|IMAX",
+          "average_rating": 3.8,
+          "rating_count": 130,
+          "recommendation_score": 0.7097,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn",
+            "Có thể loại hoặc thẻ nội dung liên quan"
+          ],
+          "common_raters": 110,
+          "shares_genre": true
+        },
+        {
+          "movieId": 364,
+          "title": "Lion King, The (1994)",
+          "genres": "Adventure|Animation|Children|Drama|Musical|IMAX",
+          "average_rating": 3.95,
+          "rating_count": 151,
+          "recommendation_score": 0.6582,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn",
+            "Có thể loại hoặc thẻ nội dung liên quan"
+          ],
+          "common_raters": 110,
+          "shares_genre": true
+        },
+        {
+          "movieId": 594,
+          "title": "Snow White and the Seven Dwarfs (1937)",
+          "genres": "Animation|Children|Drama|Fantasy|Musical",
+          "average_rating": 3.63,
+          "rating_count": 64,
+          "recommendation_score": 0.6451,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn",
+            "Có thể loại hoặc thẻ nội dung liên quan"
+          ],
+          "common_raters": 49,
+          "shares_genre": true
+        },
+        {
+          "movieId": 344,
+          "title": "Ace Ventura: Pet Detective (1994)",
+          "genres": "Comedy",
+          "average_rating": 3.03,
+          "rating_count": 150,
+          "recommendation_score": 0.508,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn",
+            "Có thể loại hoặc thẻ nội dung liên quan"
+          ],
+          "common_raters": 102,
+          "shares_genre": true
+        },
+        {
+          "movieId": 1,
+          "title": "Toy Story (1995)",
+          "genres": "Adventure|Animation|Children|Comedy|Fantasy",
+          "average_rating": 3.94,
+          "rating_count": 196,
+          "recommendation_score": 0.4795,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn",
+            "Có thể loại hoặc thẻ nội dung liên quan"
+          ],
+          "common_raters": 96,
+          "shares_genre": true
+        },
+        {
+          "movieId": 480,
+          "title": "Jurassic Park (1993)",
+          "genres": "Action|Adventure|Sci-Fi|Thriller",
+          "average_rating": 3.78,
+          "rating_count": 219,
+          "recommendation_score": 0.4715,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn",
+            "Có thể loại hoặc thẻ nội dung liên quan"
+          ],
+          "common_raters": 119,
+          "shares_genre": true
+        },
+        {
+          "movieId": 231,
+          "title": "Dumb & Dumber (Dumb and Dumber) (1994)",
+          "genres": "Adventure|Comedy",
+          "average_rating": 3.03,
+          "rating_count": 117,
+          "recommendation_score": 0.4655,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn",
+            "Có thể loại hoặc thẻ nội dung liên quan"
+          ],
+          "common_raters": 82,
+          "shares_genre": true
+        },
+        {
+          "movieId": 380,
+          "title": "True Lies (1994)",
+          "genres": "Action|Adventure|Comedy|Romance|Thriller",
+          "average_rating": 3.47,
+          "rating_count": 168,
+          "recommendation_score": 0.4484,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn",
+            "Có thể loại hoặc thẻ nội dung liên quan"
+          ],
+          "common_raters": 105,
+          "shares_genre": true
+        },
+        {
+          "movieId": 153,
+          "title": "Batman Forever (1995)",
+          "genres": "Action|Adventure|Comedy|Crime",
+          "average_rating": 2.95,
+          "rating_count": 129,
+          "recommendation_score": 0.4388,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn",
+            "Có thể loại hoặc thẻ nội dung liên quan"
+          ],
+          "common_raters": 89,
+          "shares_genre": true
+        },
+        {
+          "movieId": 500,
+          "title": "Mrs. Doubtfire (1993)",
+          "genres": "Comedy|Drama",
+          "average_rating": 3.44,
+          "rating_count": 127,
+          "recommendation_score": 0.4343,
+          "reasons": [
+            "Có mẫu đánh giá tương tự phim bạn chọn",
+            "Có thể loại hoặc thẻ nội dung liên quan"
+          ],
+          "common_raters": 87,
+          "shares_genre": true
+        }
+      ],
+      "same_genre_count": 10,
+      "low_data_seed": false
+    }
+  ],
   "metrics": {
     "hybrid": {
-      "precision_at_10": 0.033956,
-      "recall_at_10": 0.045188,
-      "ndcg_at_10": 0.045369,
-      "map_at_10": 0.019017,
-      "hit_rate_at_10": 0.249576,
-      "catalog_coverage": 0.224184
+      "precision_at_10": 0.047878,
+      "recall_at_10": 0.057802,
+      "ndcg_at_10": 0.067404,
+      "map_at_10": 0.030765,
+      "hit_rate_at_10": 0.327674,
+      "catalog_coverage": 0.236707
     },
     "collaborative": {
-      "precision_at_10": 0.037182,
-      "recall_at_10": 0.049537,
-      "ndcg_at_10": 0.04768,
-      "map_at_10": 0.019773,
-      "hit_rate_at_10": 0.273345,
-      "catalog_coverage": 0.184048
+      "precision_at_10": 0.064346,
+      "recall_at_10": 0.077944,
+      "ndcg_at_10": 0.087582,
+      "map_at_10": 0.041619,
+      "hit_rate_at_10": 0.388795,
+      "catalog_coverage": 0.178813
+    },
+    "adjusted": {
+      "precision_at_10": 0.048387,
+      "recall_at_10": 0.050419,
+      "ndcg_at_10": 0.064331,
+      "map_at_10": 0.028364,
+      "hit_rate_at_10": 0.325976,
+      "catalog_coverage": 0.14032
     },
     "content": {
-      "precision_at_10": 0.004924,
-      "recall_at_10": 0.004936,
-      "ndcg_at_10": 0.007358,
-      "map_at_10": 0.003152,
-      "hit_rate_at_10": 0.04584,
-      "catalog_coverage": 0.18333
+      "precision_at_10": 0.005772,
+      "recall_at_10": 0.005119,
+      "ndcg_at_10": 0.008534,
+      "map_at_10": 0.003701,
+      "hit_rate_at_10": 0.050934,
+      "catalog_coverage": 0.190002
     },
     "popularity": {
-      "precision_at_10": 0.031579,
-      "recall_at_10": 0.033811,
-      "ndcg_at_10": 0.042522,
-      "map_at_10": 0.018886,
-      "hit_rate_at_10": 0.227504,
-      "catalog_coverage": 0.00154
+      "precision_at_10": 0.058065,
+      "recall_at_10": 0.048204,
+      "ndcg_at_10": 0.075781,
+      "map_at_10": 0.036527,
+      "hit_rate_at_10": 0.319185,
+      "catalog_coverage": 0.01006
+    },
+    "hybrid_tuned": {
+      "precision_at_10": 0.066723,
+      "recall_at_10": 0.08059,
+      "ndcg_at_10": 0.088926,
+      "map_at_10": 0.041632,
+      "hit_rate_at_10": 0.398981,
+      "catalog_coverage": 0.193697
     }
   }
 }

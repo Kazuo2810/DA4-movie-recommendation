@@ -123,3 +123,43 @@ def test_empty_favorites_do_not_call_model(remote, monkeypatch):
         assert calls == []
     finally:
         main.app.dependency_overrides.clear()
+
+
+def test_group_balance_prefers_shared_candidate(remote, monkeypatch):
+    def movie(mid, score):
+        return {"movieId": mid, "recommendation_score": score}
+
+    async def candidates(ids):
+        if ids == [1]:
+            return [movie(3, .9), movie(4, .4), movie(2, .3)]
+        return [movie(4, .4)]
+
+    monkeypatch.setattr(main, "taste_candidates", candidates)
+    for strategy, first in (("average", 3), ("balanced", 4)):
+        result = remote.post("/api/recommend/group", json={"members": [[1], [2]], "strategy": strategy})
+        assert result.status_code == 200
+        assert [item["movieId"] for item in result.json()["items"]] == [first, 7 - first]
+
+
+def test_taste_genres_prioritize_matching_films(remote, monkeypatch):
+    films = [{"movieId": 2, "genres": "Drama"}, {"movieId": 3, "genres": "Comedy|Drama"}]
+    calls = upstream(monkeypatch, httpx.Response(200, json={"items": films}))
+    result = remote.post("/api/recommend/taste", json={"movie_ids": [1], "genres": ["Comedy"]})
+    assert [item["movieId"] for item in result.json()["items"]] == [3, 2]
+    assert calls[0][1].endswith("/api/recommend/personalized")
+    assert calls[0][2]["json"]["movie_ids"] == [1]
+
+
+def test_pick_filters_excluded_previous_genre_and_decade(remote, monkeypatch):
+    films = [{"movieId": mid, "title": title, "genres": genre} for mid, title, genre in [
+        (2, "Excluded (1994)", "Comedy"), (3, "Last pick (1995)", "Comedy"),
+        (4, "Matching (1996)", "Comedy"), (5, "Wrong decade (2002)", "Comedy"),
+        (6, "Wrong genre (1998)", "Action"),
+    ]]
+    upstream(monkeypatch, httpx.Response(200, json={"items": films}))
+    result = remote.post("/api/recommend/pick", json={
+        "movie_ids": [1], "genres": ["Comedy"], "decade": 1990,
+        "excluded": [2], "previous": 3,
+    })
+    assert result.status_code == 200
+    assert result.json()["items"] == [films[2]]

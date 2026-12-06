@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CineMatch · DA4</title>
-<link rel="stylesheet" href="/static/cinematch.css?v=3">
+<link rel="stylesheet" href="/static/cinematch.css?v=4">
 <script src="/static/cinematch-theme.js?v=1"></script>
 </head>
 <body>
@@ -18,6 +18,8 @@
   <a href="#top" data-catalog="top">Top 10</a>
   <a href="#rated" data-catalog="rated">Đánh giá cao</a>
   <a href="#random" data-catalog="random">Ngẫu nhiên</a>
+  <a href="#taste">Sở thích của tôi</a>
+  <a href="#group">Gợi ý cho nhóm</a>
   <a href="#suggestions">Gợi ý</a>
  </nav>
  </aside>
@@ -39,15 +41,35 @@
 </section>
 
 <section class="panel" id="favorites"><h2>Gợi ý cho tôi</h2><p class="muted" data-guest-only><a href="/oauth/login">Đăng nhập</a> để lưu phim yêu thích và nhận gợi ý cá nhân.</p><div data-account-only><p class="muted">Lưu tối đa 5 phim vào tài khoản.</p><div id="favoriteMovies"></div><label for="suggestMethod">Cách gợi ý</label> <select id="suggestMethod"><option value="hybrid">Hybrid</option><option value="adjusted">Adjusted Cosine</option></select> <button id="suggestFavorites" class="secondary" type="button">Xem gợi ý cho tôi</button> <button id="exploreFavorites" class="secondary" type="button">Khám phá thêm</button><p id="favoriteStatus" role="status"></p></div></section>
+<section class="panel" id="taste" hidden>
+ <h2>Sở thích của tôi</h2>
+ <p class="muted">Chọn tối đa 3 thể loại và 5 phim bạn thích. Lựa chọn được lưu trong phiên của tab này.</p>
+ <fieldset id="tasteGenres"><legend>Thể loại yêu thích</legend></fieldset>
+ <div id="tasteMovies"></div>
+ <button type="button" id="saveTaste">Xem gợi ý theo sở thích</button>
+ <p id="tasteStatus" role="status"></p>
+</section>
+<section class="panel" id="group" hidden>
+ <h2>Gợi ý phim cho nhóm</h2>
+ <p class="muted">Mỗi thành viên chọn từ 1 đến 5 phim yêu thích.</p>
+ <div id="groupMembers"></div>
+ <div class="controls">
+  <button type="button" class="secondary" id="addMember">Thêm thành viên</button>
+  <label for="groupStrategy">Cách xếp hạng</label>
+  <select id="groupStrategy"><option value="balanced">Cân bằng sở thích</option><option value="average">Điểm trung bình cao nhất</option></select>
+  <button type="button" id="suggestGroup">Xem gợi ý cho nhóm</button>
+ </div>
+ <p id="groupStatus" role="status"></p>
+</section>
 <section id="discover" class="panel">
  <h2 id="catalogHeading">Khám phá phim</h2>
  <form class="catalog-controls" id="catalogFilters">
   <label>Thể loại<select id="catalogGenre"><option value="">Tất cả</option></select></label>
   <label>Thập niên<select id="catalogDecade"><option value="">Tất cả</option></select></label>
-  <label>Sắp xếp<select id="catalogOrder"><option value="popular">Phổ biến</option><option value="rated">Đánh giá cao</option><option value="newest">Năm phát hành mới nhất</option></select></label>
+  <label id="catalogOrderLabel">Sắp xếp<select id="catalogOrder"><option value="popular">Phổ biến</option><option value="rated">Đánh giá cao</option><option value="newest">Năm phát hành mới nhất</option></select></label>
   <button type="submit">Lọc phim</button>
   <button type="button" class="secondary" id="catalogTop">Top 10</button>
-  <button type="button" class="secondary" id="catalogRandom">Chọn ngẫu nhiên</button>
+  <button type="button" class="secondary" id="catalogRandom">Chọn giúp tôi một phim</button>
  </form>
  <p id="catalogStatus" class="muted" role="status"></p>
  <div id="catalogResults" class="cards"></div>
@@ -495,7 +517,7 @@ function openPage(page) {
 function showCurrentPage() {
  const hash = location.hash.slice(1);
  const page = Object.hasOwn(catalogRoutes, hash) ||
-  ["home","history","favorites","search","suggestions","recommendations","about"].includes(hash) ? hash : "about";
+  ["home","history","favorites","search","suggestions","recommendations","about","taste","group"].includes(hash) ? hash : "about";
  if (page === currentPage) return;
  currentPage = page;
  $("history").hidden = page !== "history";
@@ -506,6 +528,8 @@ function showCurrentPage() {
  $("samplePage").hidden = page !== "suggestions";
  $("search-panel").hidden = page !== "search";
  $("favorites").hidden = page !== "favorites";
+ $("taste").hidden = page !== "taste";
+ $("group").hidden = page !== "group";
  $("discover").hidden = !Object.hasOwn(catalogRoutes, page);
  $("homePopular").hidden = page !== "home";
  $("recommendationPage").hidden = page !== "recommendations";
@@ -515,8 +539,10 @@ function showCurrentPage() {
  });
  if (Object.hasOwn(catalogRoutes, page)) {
   $("catalogOrder").value = catalogRoutes[page];
+  $("catalogOrderLabel").hidden = page === "random";
+  $("catalogRandom").textContent = page === "random" ? "Đổi phim" : "Chọn giúp tôi một phim";
   $("catalogHeading").textContent = {genres:"Thể loại", discover:"Khám phá phim", newest:"Phim mới trong bộ dữ liệu",
-   top:"Top 10", rated:"Đánh giá cao", random:"Phim ngẫu nhiên"}[page];
+   top:"Top 10", rated:"Đánh giá cao", random:"Chọn giúp tôi một phim"}[page];
   loadCatalog(1, page === "top" || page === "random" ? page : "browse");
  }
  if (page === "history") $("historyTitle").focus({preventScroll: true});
@@ -554,6 +580,176 @@ $("searchForm").addEventListener("submit", event => {
 });
 Promise.all([loadStats(),loadPopular()]).catch(e=>{$("popularResults").textContent=e.message});
 
+function moviePicker(root, title) {
+ const box = document.createElement("fieldset");
+ const legend = document.createElement("legend");
+ legend.textContent = title;
+ const form = document.createElement("form");
+ form.className = "controls";
+ const query = document.createElement("input");
+ query.type = "search";
+ query.placeholder = "Tên phim";
+ query.setAttribute("aria-label", "Tìm phim cho " + title);
+ query.required = true;
+ const search = document.createElement("button");
+ search.textContent = "Tìm";
+ const results = document.createElement("div");
+ const chosen = document.createElement("div");
+ const selected = new Map();
+ const status = document.createElement("p");
+ status.setAttribute("role", "status");
+ let searchRequest = 0;
+
+ function refresh() {
+  chosen.replaceChildren(...Array.from(selected.values(), movie => {
+   const remove = document.createElement("button");
+   remove.type = "button";
+   remove.className = "secondary";
+   remove.textContent = "Bỏ " + movie.title;
+   remove.onclick = () => { selected.delete(movie.movieId); status.textContent = ""; refresh(); };
+   return remove;
+  }));
+ }
+
+ form.onsubmit = async event => {
+  event.preventDefault();
+  const value = query.value.trim();
+  if (!value) return;
+  const request = ++searchRequest;
+  results.replaceChildren();
+  status.textContent = "Đang tìm phim…";
+  try {
+   const {items} = await api("/api/search?" + new URLSearchParams({q: value, limit: 6}));
+   if (request !== searchRequest) return;
+   status.textContent = items.length ? "" : "Không tìm thấy phim.";
+   results.replaceChildren(...items.map(movie => {
+    const add = document.createElement("button");
+    add.type = "button";
+    add.className = "secondary";
+    add.textContent = "+ " + movie.title;
+    add.onclick = () => {
+     if (selected.size >= 5 && !selected.has(movie.movieId)) {
+      status.textContent = "Bạn có thể chọn tối đa 5 phim.";
+      return;
+     }
+     selected.set(movie.movieId, movie);
+     status.textContent = "";
+     refresh();
+    };
+    return add;
+   }));
+  } catch (error) {
+   if (request === searchRequest) status.textContent = error.message;
+  }
+ };
+ form.append(query, search);
+ box.append(legend, form, results, chosen, status);
+ root.append(box);
+ return {box, selected, refresh};
+}
+
+const taste = moviePicker($("tasteMovies"), "Phim yêu thích");
+const tasteStorageKey = "da4-taste-profile";
+let savedTaste = {movies: [], genres: []};
+try {
+ const stored = JSON.parse(sessionStorage.getItem(tasteStorageKey));
+ if (Array.isArray(stored?.movies) && Array.isArray(stored?.genres)) savedTaste = stored;
+} catch {}
+for (const movie of savedTaste.movies.slice(0, 5)) {
+ if (Number.isInteger(movie?.movieId) && typeof movie.title === "string") {
+  taste.selected.set(movie.movieId, movie);
+ }
+}
+taste.refresh();
+const selectedGenres = () => [...$("tasteGenres").querySelectorAll("input:checked")].map(input => input.value);
+const members = [];
+function addMember() {
+ const member = moviePicker($("groupMembers"), "Thành viên " + (members.length + 1));
+ members.push(member);
+ if (members.length > 2) {
+  const remove = document.createElement("button");
+  remove.type = "button";
+  remove.className = "secondary";
+  remove.textContent = "Bỏ thành viên";
+  remove.onclick = () => {
+   members.splice(members.indexOf(member), 1);
+   member.box.remove();
+   members.forEach(({box}, index) => { box.firstElementChild.textContent = "Thành viên " + (index + 1); });
+   $("addMember").disabled = false;
+  };
+  member.box.append(remove);
+ }
+ $("addMember").disabled = members.length >= 5;
+}
+addMember();
+addMember();
+$("addMember").onclick = addMember;
+
+async function showNewRecommendations(button, status, page, title, path, payload) {
+ button.disabled = true;
+ status.textContent = "Đang tải gợi ý…";
+ try {
+  const {items} = await api(path, "POST", payload);
+  if (page === "taste") {
+   try {
+    sessionStorage.setItem(tasteStorageKey, JSON.stringify({
+     genres: payload.genres, movies: [...taste.selected.values()].filter(movie => payload.movie_ids.includes(movie.movieId))
+    }));
+   } catch {}
+  }
+  status.textContent = "";
+  if (currentPage !== page) return;
+  $("resultTitle").textContent = title;
+  openPage("recommendations");
+  render(items);
+ } catch (error) {
+  status.textContent = error.message;
+  return;
+ } finally {
+  button.disabled = false;
+ }
+}
+
+$("saveTaste").onclick = () => {
+ const payload = {movie_ids: [...taste.selected.keys()], genres: selectedGenres()};
+ if (!payload.movie_ids.length && !payload.genres.length) {
+  $("tasteStatus").textContent = "Hãy chọn ít nhất một thể loại hoặc phim.";
+  return;
+ }
+ showNewRecommendations($("saveTaste"), $("tasteStatus"), "taste", "Gợi ý theo sở thích", "/api/recommend/taste", payload);
+};
+$("suggestGroup").onclick = () => {
+ const selections = members.map(member => [...member.selected.keys()]);
+ if (selections.some(ids => !ids.length)) {
+  $("groupStatus").textContent = "Mỗi thành viên cần chọn ít nhất một phim.";
+  return;
+ }
+ showNewRecommendations($("suggestGroup"), $("groupStatus"), "group", "Gợi ý phim cho nhóm", "/api/recommend/group",
+  {members: selections, strategy: $("groupStrategy").value});
+};
+
+let previousPick = null;
+async function pickForMe() {
+ await accountRestored;
+ const excluded = Array.from(preferences, ([id, row]) =>
+  row.watched || row.hidden || (row.rating > 0 && row.rating < 3) ? id : null
+ ).filter(id => id !== null);
+ const liked = Array.from(preferences, ([id, row]) => row.rating >= 3 && !row.hidden ? id : null)
+  .filter(id => id !== null);
+ const rejected = new Set(Array.from(preferences, ([id, row]) =>
+  row.hidden || (row.rating > 0 && row.rating < 3) ? id : null
+ ));
+ const movieIds = [...new Set([...taste.selected.keys(), ...liked, ...accountFavorites.map(movie => movie.movieId)])]
+  .filter(id => !rejected.has(id)).slice(0, 5);
+ const genre = $("catalogGenre").value;
+ return api("/api/recommend/pick", "POST", {
+  movie_ids: movieIds,
+  genres: genre ? [genre] : selectedGenres(),
+  decade: $("catalogDecade").value ? Number($("catalogDecade").value) : null,
+  excluded, previous: previousPick
+ });
+}
+
 let catalogPage = 1;
 let catalogRequest = 0;
 const catalogLimit = 12;
@@ -566,12 +762,13 @@ async function loadCatalog(page = 1, mode = "browse") {
  $("catalogStatus").textContent = "Đang tải phim…";
  $("catalogPages").hidden = true;
  try {
-  const {items, total} = await api("/api/catalog?" + query);
+  const {items, total = 0} = mode === "random" ? await pickForMe() : await api("/api/catalog?" + query);
   if (request !== catalogRequest) return;
+  if (mode === "random" && items.length) previousPick = items[0].movieId;
   catalogPage = page;
   $("catalogResults").dataset.mode = mode;
   render(items, "catalogResults");
-  const label = mode === "top" ? "Top 10 · Từ 20 lượt đánh giá" : mode === "random" ? "Phim ngẫu nhiên" :
+  const label = mode === "top" ? "Top 10 · Từ 20 lượt đánh giá" : mode === "random" ? "Phim được chọn" :
    order === "rated" ? total + " phim · Từ 20 lượt đánh giá" : total + " phim";
   $("catalogStatus").textContent = items.length ? label : "Không có phim phù hợp.";
   const pages = Math.ceil(total / limit);
@@ -588,7 +785,19 @@ for (let decade = 2020; decade >= 1890; decade -= 10) {
  $("catalogDecade").add(new Option(decade + "–" + (decade + 9), decade));
 }
 api("/api/catalog/options").then(({genres}) => {
- for (const genre of genres) $("catalogGenre").add(new Option(genre, genre));
+ for (const genre of genres) {
+  $("catalogGenre").add(new Option(genre, genre));
+  const label = document.createElement("label");
+  const input = document.createElement("input");
+  input.type = "checkbox";
+  input.value = genre;
+  input.checked = savedTaste.genres.slice(0, 3).includes(genre);
+  input.onchange = () => {
+   if (selectedGenres().length > 3) input.checked = false;
+  };
+  label.append(input, " " + genre);
+  $("tasteGenres").append(label);
+ }
 }).catch(() => {});
 $("catalogFilters").onsubmit = event => { event.preventDefault(); loadCatalog(1, ["top","random"].includes(currentPage) ? currentPage : "browse"); };
 $("catalogTop").onclick = () => currentPage === "top" ? loadCatalog(1, "top") : openPage("top");

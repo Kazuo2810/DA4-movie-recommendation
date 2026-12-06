@@ -1,12 +1,16 @@
 from __future__ import annotations
 
 import os
+from asyncio import gather
+from itertools import zip_longest
 from pathlib import Path
-from typing import Literal
+from random import choice
+from typing import Annotated, Literal
 
 import httpx
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
 from fastapi.responses import HTMLResponse
+from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 from fastapi.staticfiles import StaticFiles
 
@@ -267,3 +271,114 @@ async def discover_recommendations(seeds: model_api.FavoriteSeeds):
     if MODEL_API_URL:
         return await model_request("/api/recommend/personalized", method="POST", payload=seeds.model_dump(mode="json"))
     return model_api.recommend_personalized(seeds, limit=12)
+
+class TasteProfile(BaseModel):
+    movie_ids: list[int] = Field(default_factory=list, max_length=5)
+    genres: list[Annotated[str, Field(min_length=1, max_length=40)]] = Field(
+        default_factory=list, max_length=3
+    )
+
+
+class GroupProfiles(BaseModel):
+    members: list[Annotated[list[int], Field(min_length=1, max_length=5)]] = Field(
+        min_length=2, max_length=5
+    )
+    strategy: Literal["average", "balanced"] = "balanced"
+
+
+class MoviePick(TasteProfile):
+    decade: int | None = Field(None, ge=1870, le=2100, multiple_of=10)
+    excluded: list[int] = Field(default_factory=list, max_length=10000)
+    previous: int | None = None
+
+
+async def taste_candidates(movie_ids, limit=30):
+    seeds = model_api.PersonalizedSeeds(movie_ids=movie_ids)
+    if MODEL_API_URL:
+        data = await model_request("/api/recommend/personalized", method="POST",
+                                   params={"limit": limit}, payload=seeds.model_dump(mode="json"))
+    else:
+        data = await run_in_threadpool(model_api.recommend_personalized, seeds, limit)
+    return data["items"]
+
+
+def matching_genres(movie, genres):
+    return len(set(genres).intersection(movie["genres"].split("|")))
+
+
+@app.post("/api/recommend/taste")
+async def recommend_taste(profile: TasteProfile):
+    if not profile.movie_ids and not profile.genres:
+        raise HTTPException(422, "Hãy chọn ít nhất một thể loại hoặc phim.")
+    if profile.movie_ids:
+        movies = await taste_candidates(profile.movie_ids)
+        movies.sort(key=lambda movie: matching_genres(movie, profile.genres), reverse=True)
+    else:
+        catalogs = await gather(*(discover_catalog(genre, None, "popular", 1, 12)
+                                  for genre in dict.fromkeys(profile.genres)))
+        movies_by_id = {}
+        for rows in zip_longest(*(catalog["items"] for catalog in catalogs)):
+            for movie in rows:
+                if movie is not None:
+                    movies_by_id.setdefault(movie["movieId"], movie)
+        movies = list(movies_by_id.values())
+    return {"items": movies[:12]}
+
+
+@app.post("/api/recommend/group")
+async def recommend_group(profile: GroupProfiles):
+    member_rankings = await gather(*(taste_candidates(ids) for ids in profile.members))
+    scores = [{movie["movieId"]: movie["recommendation_score"] for movie in ranking}
+              for ranking in member_rankings]
+    selected = {movie_id for ids in profile.members for movie_id in ids}
+    candidates = {movie["movieId"]: movie for ranking in member_rankings for movie in ranking
+                  if movie["movieId"] not in selected}
+
+    def group_score(movie_id):
+        individual = [scores_by_id.get(movie_id, 0) for scores_by_id in scores]
+        average = sum(individual) / len(individual)
+        return (min(individual), average) if profile.strategy == "balanced" else (average,)
+
+    label = ("Ưu tiên mức phù hợp của thành viên ít được đáp ứng nhất"
+             if profile.strategy == "balanced" else "Ưu tiên điểm trung bình của cả nhóm")
+    ranked = sorted(candidates, key=group_score, reverse=True)[:12]
+    return {"items": [{**candidates[mid], "recommendation_score": round(group_score(mid)[-1], 4),
+                       "reasons": [label]} for mid in ranked]}
+
+
+@app.post("/api/recommend/pick")
+async def pick_movie(profile: MoviePick):
+    excluded = {*profile.excluded, *profile.movie_ids}
+    genres = list(dict.fromkeys(profile.genres))
+
+    def matches(movie):
+        if movie["movieId"] in excluded:
+            return False
+        if genres and not matching_genres(movie, genres):
+            return False
+        if profile.decade is None:
+            return True
+        title = movie["title"].rstrip()
+        year = title[-5:-1]
+        return title.endswith(")") and year.isdigit() and int(year) // 10 * 10 == profile.decade
+
+    candidates = []
+    if profile.movie_ids:
+        candidates = [movie for movie in await taste_candidates(profile.movie_ids) if matches(movie)]
+    if not candidates:
+        remaining = genres or [""]
+        available = {}
+        for page in range(1, 1001):
+            catalogs = await gather(*(discover_catalog(genre, profile.decade, "popular", page, 24)
+                                      for genre in remaining))
+            for rows in zip_longest(*(catalog["items"] for catalog in catalogs)):
+                for movie in rows:
+                    if movie is not None and matches(movie):
+                        available.setdefault(movie["movieId"], movie)
+            remaining = [genre for genre, catalog in zip(remaining, catalogs)
+                         if catalog["items"] and page * 24 < catalog["total"]]
+            if len(available) >= 12 or not remaining:
+                break
+        candidates = list(available.values())
+    alternatives = [movie for movie in candidates if movie["movieId"] != profile.previous]
+    return {"items": [choice((alternatives or candidates)[:12])] if candidates else []}

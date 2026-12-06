@@ -6,6 +6,7 @@ training, preventing future-rating leakage into the model.
 """
 from __future__ import annotations
 
+from itertools import islice
 from math import log2
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -119,65 +120,89 @@ def qualitative_sample(model: MovieRecommender, sample_size: int = 10, k: int = 
     return checks
 
 
+def evaluate_rankings(model, train, targets, methods, k, seed_count=5):
+    ranked_popular = []
+    if "popularity" in methods:
+        ranked_popular = model.movies.sort_values(
+            ["rating_count", "average_rating", "movieId"], ascending=[False, False, True]
+        ).movieId.tolist()
+    histories = dict(iter(train.sort_values(["timestamp", "movieId"]).groupby("userId")))
+    per_method = {name: [] for name in methods}
+    recommended_catalog = {name: set() for name in methods}
+
+    for user_id, test_rows in targets.groupby("userId"):
+        history = histories[user_id]
+        seeds = history.loc[history.rating >= 4, "movieId"].tail(seed_count).tolist()
+        seen = set(history.movieId)
+        relevant = set(test_rows.movieId)
+        for name, (method, weight) in methods.items():
+            if name == "popularity":
+                ids = list(islice((mid for mid in ranked_popular if mid not in seen), k))
+            else:
+                items = model.recommend_from_favorites(
+                    seeds, k, method=method, excluded=seen, collaborative_weight=weight,
+                )
+                ids = [movie["movieId"] for movie in items]
+            per_method[name].append(ranking_metrics(ids, relevant, k))
+            recommended_catalog[name].update(ids)
+
+    return {
+        name: {
+            **{f"{metric}_at_{k}": round(sum(row[metric] for row in rows) / len(rows), 6)
+               for metric in ("precision", "recall", "ndcg", "map", "hit_rate")},
+            "catalog_coverage": round(len(recommended_catalog[name]) / len(model.movies), 6),
+        }
+        for name, rows in per_method.items()
+    }
+
+
 def evaluate(k: int = 10, holdout_fraction: float = 0.2):
     download_dataset()
     ratings = pd.read_csv(DATA_DIR / "ml-latest-small" / "ratings.csv")
-    train_ratings, held_out = temporal_holdout(ratings, holdout_fraction=holdout_fraction)
-
-    relevant_train = train_ratings[train_ratings.rating >= 4].sort_values(
-        ["timestamp", "movieId"], kind="stable"
-    )
-    seed_profiles = relevant_train.groupby("userId").tail(5).groupby("userId").movieId.apply(list)
-    methods = ("hybrid", "collaborative", "adjusted", "content", "popularity")
-    per_method = {method: [] for method in methods}
-    recommended_catalog = {method: set() for method in methods}
-    users_evaluated = 0
+    development, test = temporal_holdout(ratings, holdout_fraction=holdout_fraction)
+    train, validation = temporal_holdout(development, holdout_fraction=0.2)
+    weights = (0.55, 0.35, 0.70, 0.85)
+    candidates = {str(weight): ("hybrid", weight) for weight in weights}
 
     with TemporaryDirectory() as directory:
         artifact_dir = Path(directory)
-        main(train_ratings, artifact_dir)
-        model = MovieRecommender(artifact_dir / "movie_recommender.joblib")
-        for user_id, user_test in held_out.groupby("userId"):
-            if user_id not in seed_profiles.index:
-                continue
-            seeds = seed_profiles[user_id]
-            relevant_ids = set(user_test.movieId.astype(int))
-            rankings = {
-                "hybrid": model.recommend_from_favorites(seeds, k, method="hybrid"),
-                "collaborative": model.recommend_from_favorites(seeds, k, method="collaborative"),
-                "adjusted": model.recommend_from_favorites(seeds, k, method="adjusted"),
-                "content": model.recommend_from_favorites(seeds, k, method="content"),
-                "popularity": [movie for movie in model.popular(k + len(seeds))
-                               if movie["movieId"] not in set(seeds)][:k],
-            }
-            users_evaluated += 1
-            for method, recommendations in rankings.items():
-                ids = [int(movie["movieId"]) for movie in recommendations]
-                per_method[method].append(ranking_metrics(ids, relevant_ids, k))
-                recommended_catalog[method].update(ids)
-        catalog_size = len(model.movies)
-
-    if users_evaluated == 0:
-        raise ValueError("No users could be evaluated after training.")
-    results = {}
-    for method, rows in per_method.items():
-        results[method] = {
-            f"{metric}_at_{k}": round(sum(row[metric] for row in rows) / len(rows), 6)
-            for metric in ("precision", "recall", "ndcg", "map", "hit_rate")
-        }
-        results[method]["catalog_coverage"] = round(
-            len(recommended_catalog[method]) / catalog_size, 6
+        artifact = artifact_dir / "movie_recommender.joblib"
+        main(train, artifact_dir)
+        validation_metrics = evaluate_rankings(
+            MovieRecommender(artifact), train, validation, candidates, k
         )
+        selected = max(weights, key=lambda weight: validation_metrics[str(weight)][f"ndcg_at_{k}"])
+        main(development, artifact_dir)
+        model = MovieRecommender(artifact)
+        methods = {name: (name, 0.55) for name in
+                   ("hybrid", "collaborative", "adjusted", "content", "popularity")}
+        methods["hybrid_tuned"] = ("hybrid", selected)
+        results = evaluate_rankings(model, development, test, methods, k)
+        # Use the same test users and exclusions to isolate profile size.
+        cold_start = {
+            f"up_to_{count}": evaluate_rankings(
+                model, development, test, {"hybrid": methods["hybrid"]}, k, seed_count=count
+            )["hybrid"]
+            for count in (1, 3)
+        }
+        cold_start["up_to_5"] = results["hybrid"]
+        sample = qualitative_sample(model, sample_size=10, k=k)
+
     report = {
         "dataset": "MovieLens latest-small",
-        "evaluation": "per-user temporal holdout; latest 20% of interactions",
+        "evaluation": "Per-user temporal holdout. Latest fraction held out for test; latest 20% of development used for validation. Previously rated films excluded from each ranking.",
+        "test_holdout_fraction": holdout_fraction,
         "relevance_threshold": "rating >= 4.0",
         "k": k,
-        "users_evaluated": users_evaluated,
-        "test_interactions": int(len(held_out)),
-        "catalog_size": catalog_size,
-        "training_interactions": int(len(train_ratings)),
-        "qualitative_sample": qualitative_sample(model, sample_size=10, k=k),
+        "users_evaluated": int(test.userId.nunique()),
+        "test_interactions": int(len(test)),
+        "catalog_size": len(model.movies),
+        "training_interactions": int(len(development)),
+        "validation_users": int(validation.userId.nunique()),
+        "selected_collaborative_weight": selected,
+        "validation_metrics": validation_metrics,
+        "cold_start_metrics_by_seed_limit": cold_start,
+        "qualitative_sample": sample,
         "metrics": results,
     }
     report_dir = Path("reports")
