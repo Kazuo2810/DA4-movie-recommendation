@@ -136,3 +136,22 @@ khi xác nhận. PostgreSQL rollback toàn bộ lô nếu bất kỳ bản ghi n
 - **Chọn giúp tôi một phim** ưu tiên ứng viên theo sở thích và áp dụng bộ lọc thể loại/thập niên, phản hồi đã xem, đã ẩn hoặc chấm 1–2 sao. Nếu thiếu ứng viên phù hợp, Web lấy phim phổ biến trong phạm vi bộ lọc. Nút **Đổi phim** tránh lặp lại phim vừa chọn khi có ứng viên khác.
 
 Ba tính năng dùng các endpoint cá nhân hóa và danh mục sẵn có của Model API. Báo cáo đánh giá lưu riêng kết quả Hybrid mặc định, Hybrid dò trọng số trên tập validation, Adjusted Cosine và các phương pháp đối chứng. Tập test dùng phần tương tác mới nhất của từng người, loại các phim đã chấm trong giai đoạn huấn luyện khỏi danh sách đề xuất. Báo cáo cũng đo Hybrid với tối đa 1, 3 và 5 phim thích làm đầu vào. Trọng số dò được dùng trong thực nghiệm so sánh.
+
+## So sánh mô hình và bộ sưu tập
+
+- **So sánh thuật toán** dùng cùng một phim để đối chiếu Top 10 của Collaborative,
+  Content-Based, Hybrid mặc định và Hybrid tinh chỉnh. Phim trùng giữa các danh
+  sách được đánh dấu. Mục giải thích hiển thị phim tham chiếu, thể loại chung và
+  số người trong MovieLens chấm cả hai phim.
+- **Gợi ý cho tôi** có Hybrid tinh chỉnh (85% Collaborative, 15% Content) theo
+  trọng số đã chọn trên tập validation. Hybrid mặc định vẫn được chọn ban đầu.
+  Mục **Khám phá thêm** có ba mức đa dạng. Mục **Chọn gu** giúp lưu từ 1 đến 5
+  phim quen thuộc rồi chạy gợi ý.
+- **Phim muốn xem** và bộ sưu tập có tên lưu theo tài khoản DA4, tối đa tổng
+  cộng 150 mục. Migration 3 thêm bảng `movie_collections`. Các mục lưu ở đây
+  không tự trở thành phim yêu thích hay dữ liệu đầu vào cá nhân hóa.
+- **Đánh giá mô hình** hiển thị báo cáo ngoại tuyến đã lưu. **Gợi ý cho nhóm**
+  hiển thị điểm xếp hạng của từng thành viên. Điểm 0 là giá trị thay thế khi
+  phim nằm ngoài danh sách ứng viên của thành viên.
+- Triển khai cả Web và Model API để mở endpoint so sánh. Các nâng cấp dùng được
+  với artifact hiện tại, bao gồm phương pháp Hybrid tinh chỉnh.

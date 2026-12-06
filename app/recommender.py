@@ -8,6 +8,8 @@ import numpy as np
 import pandas as pd
 from scipy.sparse import csr_matrix
 
+TUNED_COLLABORATIVE_WEIGHT = 0.85
+
 ARTIFACT_PATH = Path(__file__).resolve().parents[1] / "artifacts" / "movie_recommender.joblib"
 
 
@@ -21,6 +23,7 @@ class MovieRecommender:
         data = joblib.load(artifact_path)
         self.movies: pd.DataFrame = data["movies"]
         self.user_item: csr_matrix = data["user_item"]
+        self.item_raters = self.user_item.tocsc()
         self.item_similarity: csr_matrix = data["item_similarity"]
         self.adjusted_similarity = data.get("adjusted_similarity")
         self.search_titles = self.movies["title"].str.lower()
@@ -142,7 +145,11 @@ class MovieRecommender:
         return results
 
     def recommend_from_favorites(self, movie_ids, limit=12, method="hybrid",
-                                 weights=None, excluded=(), explore=False, collaborative_weight=0.55):
+                                 weights=None, excluded=(), explore=False, collaborative_weight=0.55,
+                                 diversity=None, explain=False):
+        if method == "hybrid_tuned":
+            method = "hybrid"
+            collaborative_weight = TUNED_COLLABORATIVE_WEIGHT
         seed_ids = [mid for mid in dict.fromkeys(movie_ids) if mid in self.movie_to_idx]
         if method == "adjusted" and self.adjusted_similarity is None:
             raise ValueError("Phiên bản mô hình hiện tại chưa có Adjusted Cosine.")
@@ -175,9 +182,11 @@ class MovieRecommender:
             ratings = self.movies["average_rating"].to_numpy()
             scores = self._normalize((counts * ratings + 10 * self.mean_rating) / (counts + 10))
         ranked = [idx for idx in np.argsort(-scores, kind="stable")
-                  if idx not in blocked and (method != "adjusted" or scores[idx] > 0)]
-        if explore:
-            ranked = self._diversify(ranked[:limit * 5], scores, limit)
+                  if idx not in blocked and (method == "hybrid" or scores[idx] > 0)]
+        policy = diversity or ("balanced" if explore else "near")
+        if policy != "near":
+            relevance_weight = 0.7 if policy == "balanced" else 0.45
+            ranked = self._diversify(ranked[:limit * 5], scores, limit, relevance_weight)
 
         results = []
         for index in ranked[:limit]:
@@ -193,10 +202,36 @@ class MovieRecommender:
             if fallback:
                 reasons.append("Xếp theo điểm đánh giá có tính đến số lượt chấm")
             movie["reasons"] = reasons
+            if explain and seeds and not fallback:
+                movie["explanation"] = self._explain(
+                    index, seeds, factors, matrix, method, collaborative_weight
+                )
             results.append(movie)
         return results
 
-    def _diversify(self, ranked, scores, limit):
+    def _explain(self, index, seeds, factors, matrix, method, collaborative_weight):
+        cf = matrix[seeds, index].toarray().ravel()
+        content = (self.content_features[seeds] @ self.content_features[index].T).toarray().ravel()
+        if method == "content":
+            contributions = content
+        elif method == "hybrid":
+            contributions = collaborative_weight * cf + (1 - collaborative_weight) * content
+        else:
+            contributions = cf
+        position = int(np.argmax(contributions * factors))
+        if contributions[position] <= 0:
+            return None
+        seed = seeds[position]
+        seed_row = self.movies.iloc[seed]
+        genres = set(seed_row["genres"].split("|")) & set(self.movies.iloc[index]["genres"].split("|"))
+        raters = self.item_raters
+        shared = np.intersect1d(raters[:, seed].indices, raters[:, index].indices, assume_unique=True)
+        return {"seed_title": str(seed_row["title"]),
+                "shared_genres": sorted(genres - {"(no genres listed)"}),
+                "common_raters": len(shared), "collaborative_similarity": round(float(cf[position]), 4),
+                "content_similarity": round(float(content[position]), 4)}
+
+    def _diversify(self, ranked, scores, limit, relevance_weight):
         groups = {
             idx: set(str(self.movies.iloc[idx]["genres"]).split("|")) for idx in ranked
         }
@@ -205,7 +240,7 @@ class MovieRecommender:
             def relevance(idx):
                 overlap = max((len(groups[idx] & groups[pick]) / len(groups[idx] | groups[pick])
                                for pick in selected), default=0)
-                return 0.7 * scores[idx] - 0.3 * overlap
+                return relevance_weight * scores[idx] - (1 - relevance_weight) * overlap
 
             best = max(ranked, key=relevance)
             ranked.remove(best)
@@ -215,7 +250,7 @@ class MovieRecommender:
     def recommend_for_movie(self, movie_id: int, limit: int = 10):
         if movie_id not in self.movie_to_idx:
             raise KeyError(f"Không tìm thấy movieId={movie_id}.")
-        return self.recommend_from_favorites([movie_id], limit)
+        return self.recommend_from_favorites([movie_id], limit, explain=True)
 
     @staticmethod
     def _normalize(values):

@@ -50,12 +50,24 @@ def initialize():
                 version integer PRIMARY KEY
             )
         """)
-        for version, migration in ((1, _migrate_accounts), (2, _migrate_preferences)):
+        for version, migration in ((1, _migrate_accounts), (2, _migrate_preferences), (3, _migrate_collections)):
             if not db.execute(
                 "SELECT 1 FROM da4_schema_migrations WHERE version = %s", (version,)
             ).fetchone():
                 migration(db)
                 db.execute("INSERT INTO da4_schema_migrations (version) VALUES (%s)", (version,))
+
+
+def _migrate_collections(db):
+    db.execute("""
+        CREATE TABLE movie_collections (
+            da4_user_id bigint NOT NULL REFERENCES da4_users(id),
+            collection_name text NOT NULL,
+            movie_id bigint NOT NULL,
+            created_at timestamptz NOT NULL DEFAULT now(),
+            PRIMARY KEY (da4_user_id, collection_name, movie_id)
+        )
+    """)
 
 
 def _migrate_preferences(db):
@@ -133,7 +145,8 @@ def check():
                     to_regclass('public.da4_users') IS NOT NULL,
                     to_regclass('public.movie_favorites') IS NOT NULL,
                     to_regclass('public.movie_activity') IS NOT NULL,
-                    to_regclass('public.movie_preferences') IS NOT NULL
+                    to_regclass('public.movie_preferences') IS NOT NULL,
+                    to_regclass('public.movie_collections') IS NOT NULL
             """).fetchone()
         return {"status": "ok" if all(tables) else "schema_missing"}
     except Exception:

@@ -141,3 +141,15 @@ footer { font-size: .76rem; padding: .85rem 0 0; border-top: 1px solid var(--lin
 #tasteGenres label { display: inline-flex; align-items: center; gap: .3rem; margin: .35rem .85rem .35rem 0; }
 #tasteGenres input { width: auto; min-width: 0; }
 #tasteMovies button, #groupMembers button { margin: .15rem; }
+
+.comparison-methods { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%, 18rem),1fr)); gap:1rem; }
+.comparison-methods section { border:1px solid var(--line); border-radius:.65rem; padding:.75rem; min-width:0; }
+.comparison-methods li { margin-bottom:.55rem; }
+#quickTasteMovies { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%, 14rem),1fr)); gap:.35rem; margin:.65rem 0; }
+#quickTasteMovies label { display:flex; align-items:center; gap:.4rem; }
+.evaluation-scroll { overflow:auto; }
+.evaluation-scroll table { width:100%; border-collapse:collapse; }
+.evaluation-scroll th, .evaluation-scroll td { text-align:left; padding:.5rem; border-bottom:1px solid var(--line); white-space:nowrap; }
+.model-metric-bars { margin-bottom:1rem; }
+.model-metric-bars label { display:grid; grid-template-columns:minmax(7rem,1fr) 2fr auto; align-items:center; gap:.5rem; }
+.model-metric-bars meter { width:100%; }

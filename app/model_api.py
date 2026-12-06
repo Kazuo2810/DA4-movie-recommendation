@@ -84,15 +84,16 @@ def get_model():
 class FavoriteSeeds(BaseModel):
     movie_ids: list[int] = Field(max_length=5)
     explore: bool = False
-    method: Literal["hybrid", "adjusted"] = "hybrid"
+    method: Literal["hybrid", "adjusted", "hybrid_tuned"] = "hybrid"
 
 
 class PersonalizedSeeds(BaseModel):
+    diversity: Literal["near", "balanced", "wide"] | None = None
     movie_ids: list[int] = Field(max_length=20)
     weights: dict[int, Annotated[int, Field(ge=1, le=5)]] = Field(default_factory=dict, max_length=20)
     excluded: list[int] = Field(default_factory=list, max_length=9742)
     explore: bool = False
-    method: Literal["hybrid", "adjusted"] = "hybrid"
+    method: Literal["hybrid", "adjusted", "hybrid_tuned"] = "hybrid"
 
 
 @router.post("/api/recommend/personalized")
@@ -100,10 +101,20 @@ def recommend_personalized(seeds: PersonalizedSeeds, limit: int = Query(12, ge=1
     try:
         return {"items": get_model().recommend_from_favorites(
             seeds.movie_ids, limit, method=seeds.method, weights=seeds.weights,
-            excluded=seeds.excluded, explore=seeds.explore,
+            excluded=seeds.excluded, explore=seeds.explore, diversity=seeds.diversity, explain=True,
         )}
     except ValueError as exc:
         raise HTTPException(409, str(exc)) from exc
+
+
+@router.get("/api/recommend/compare/{movie_id}")
+def compare_movie(movie_id: int):
+    model = get_model()
+    if movie_id not in model.movie_to_idx:
+        raise HTTPException(404, "Không tìm thấy phim.")
+    return {"items": [{"method": method, "movies": model.recommend_from_favorites(
+        [movie_id], 10, method=method, explain=True
+    )} for method in ("collaborative", "content", "hybrid", "hybrid_tuned")]}
 
 
 @router.get("/api/recommend/user/{user_id}")

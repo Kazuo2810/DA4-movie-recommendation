@@ -32,7 +32,7 @@ def upstream(monkeypatch, response=None, error=None):
 
 @pytest.mark.parametrize('path', ['/api/stats', '/api/popular', '/api/search?q=Toy',
                                   '/api/catalog/options', '/api/catalog',
-                                  '/api/recommend/movie/42', '/api/recommend/user/1'])
+                                  '/api/recommend/movie/42', '/api/recommend/user/1', '/api/recommend/compare/42'])
 def test_all_model_reads_are_remote(remote, monkeypatch, path):
     calls = upstream(monkeypatch, httpx.Response(200, json={'items': []}))
     assert remote.get(path).status_code == 200
@@ -138,7 +138,9 @@ def test_group_balance_prefers_shared_candidate(remote, monkeypatch):
     for strategy, first in (("average", 3), ("balanced", 4)):
         result = remote.post("/api/recommend/group", json={"members": [[1], [2]], "strategy": strategy})
         assert result.status_code == 200
-        assert [item["movieId"] for item in result.json()["items"]] == [first, 7 - first]
+        items = result.json()["items"]
+        assert [item["movieId"] for item in items] == [first, 7 - first]
+        assert items[0]["member_scores"] == ([.9, 0] if first == 3 else [.4, .4])
 
 
 def test_taste_genres_prioritize_matching_films(remote, monkeypatch):

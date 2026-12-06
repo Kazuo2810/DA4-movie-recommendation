@@ -26,6 +26,17 @@ def test_legacy_favorites_survive_pooled_migration(monkeypatch):
         assert database.check() == {"status": "ok"}
         assert favorites.list_ids("alice") == [42]
         assert favorites.list_ids("bob") == []
+        from app import collections
+
+        collections.update("alice", "Cuối tuần", 42, True)
+        collections.update("alice", "Phim muốn xem", 42, True)
+        collections.update("alice", "Cuối tuần", 42, True)
+        assert collections.list_movies("alice") == [("Cuối tuần", 42), ("Phim muốn xem", 42)]
+        assert collections.list_movies("bob") == []
+        collections.update("bob", "Cuối tuần", 42, False)
+        assert len(collections.list_movies("alice")) == 2
+        collections.update("alice", "Cuối tuần", 42, False)
+        assert collections.list_movies("alice") == [("Phim muốn xem", 42)]
         favorites.add("bob", 42)
         favorites.remove("alice", 42)
         assert favorites.list_ids("bob") == [42]

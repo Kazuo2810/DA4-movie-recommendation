@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CineMatch · DA4</title>
-<link rel="stylesheet" href="/static/cinematch.css?v=4">
+<link rel="stylesheet" href="/static/cinematch.css?v=5">
 <script src="/static/cinematch-theme.js?v=1"></script>
 </head>
 <body>
@@ -40,7 +40,33 @@
 <div><h2>Gợi ý theo hồ sơ mẫu MovieLens</h2><p class="muted">Nhập userId có trong MovieLens (1–610).</p><div class="controls"><input id="userId" type="number" min="1" max="610" value="1" placeholder="Ví dụ: 1"><button onclick="recommendUser()">Gợi ý phim</button></div></div>
 </section>
 
-<section class="panel" id="favorites"><h2>Gợi ý cho tôi</h2><p class="muted" data-guest-only><a href="/oauth/login">Đăng nhập</a> để lưu phim yêu thích và nhận gợi ý cá nhân.</p><div data-account-only><p class="muted">Lưu tối đa 5 phim vào tài khoản.</p><div id="favoriteMovies"></div><label for="suggestMethod">Cách gợi ý</label> <select id="suggestMethod"><option value="hybrid">Hybrid</option><option value="adjusted">Adjusted Cosine</option></select> <button id="suggestFavorites" class="secondary" type="button">Xem gợi ý cho tôi</button> <button id="exploreFavorites" class="secondary" type="button">Khám phá thêm</button><p id="favoriteStatus" role="status"></p></div></section>
+<section class="panel" id="favorites"><h2>Gợi ý cho tôi</h2><p class="muted" data-guest-only><a href="/oauth/login">Đăng nhập</a> để lưu phim yêu thích và nhận gợi ý cá nhân.</p><div data-account-only><p class="muted">Lưu tối đa 5 phim vào tài khoản.</p><div id="favoriteMovies"></div><label for="suggestMethod">Cách gợi ý</label> <select id="suggestMethod"><option value="hybrid">Hybrid mặc định</option><option value="hybrid_tuned">Hybrid tinh chỉnh</option><option value="adjusted">Adjusted Cosine</option></select> <button id="suggestFavorites" class="secondary" type="button">Xem gợi ý cho tôi</button> <label for="suggestDiversity">Độ đa dạng</label>
+<select id="suggestDiversity"><option value="near">Gần gu</option><option value="balanced" selected>Cân bằng</option><option value="wide">Đa dạng</option></select>
+<button id="exploreFavorites" class="secondary" type="button">Khám phá thêm</button><p id="favoriteStatus" role="status"></p>
+<details id="quickTaste"><summary>Chọn gu từ các phim quen thuộc</summary>
+ <p class="muted">Chọn 1–5 phim đã thích để lưu và nhận gợi ý.</p>
+ <div id="quickTasteMovies"></div>
+ <button id="quickTasteSave" type="button">Lưu và gợi ý</button>
+ <p id="quickTasteStatus" role="status"></p>
+</details></div></section>
+<section class="panel" id="comparePage" hidden>
+ <h2>So sánh thuật toán</h2>
+ <div id="comparePicker"></div>
+ <button id="compareRun" type="button">So sánh Top 10</button>
+ <p id="compareStatus" role="status"></p>
+ <div id="compareOutput" class="comparison-methods"></div>
+</section>
+<section class="panel" id="collectionPage" hidden>
+ <h2>Phim muốn xem và bộ sưu tập</h2>
+ <p data-guest-only><a href="/oauth/login">Đăng nhập</a> để đồng bộ bộ sưu tập.</p>
+ <p data-account-only id="collectionStatus" role="status"></p>
+ <div data-account-only id="collectionResults"></div>
+</section>
+<section class="panel" id="evaluationPage" hidden>
+ <h2>Đánh giá gợi ý Top 10</h2>
+ <p id="evaluationStatus" role="status"></p>
+ <div id="evaluationResults" class="evaluation-scroll"></div>
+</section>
 <section class="panel" id="taste" hidden>
  <h2>Sở thích của tôi</h2>
  <p class="muted">Chọn tối đa 3 thể loại và 5 phim bạn thích. Lựa chọn được lưu trong phiên của tab này.</p>
@@ -124,7 +150,10 @@
   <h2>Thư viện</h2>
   <nav class="site-actions" aria-label="Tài khoản và thư viện">
    <a href="#history" class="site-action" id="historyLink">↶ Lịch sử</a>
-   <a href="#favorites" class="site-action" title="Phim đã lưu">♡ Theo dõi</a>
+   <a href="#favorites" class="site-action">♡ Gợi ý cho tôi</a>
+   <a href="#collections" class="site-action">Phim muốn xem</a>
+   <a href="#compare" class="site-action">So sánh thuật toán</a>
+   <a href="#evaluation" class="site-action">Đánh giá mô hình</a>
   </nav>
  </section>
  <section class="rail-block">
@@ -305,6 +334,19 @@ function render(items, target = "results") {
    reason.textContent = "Vì sao gợi ý? " + movie.reasons.join(" · ");
    card.append(reason);
   }
+  const compare = document.createElement("button");
+  compare.className = "secondary";
+  compare.textContent = "So sánh thuật toán";
+  compare.onclick = () => {
+   comparisonPicker.selected.clear();
+   comparisonPicker.selected.set(movie.movieId, movie);
+   comparisonPicker.refresh();
+   openPage("compare");
+   compareRecommendations();
+  };
+  card.append(compare, collectionControl(movie));
+  const explanation = movieExplanation(movie);
+  if (explanation) card.append(explanation);
   card.append(preferenceControls(movie));
   root.append(card);
  }
@@ -380,7 +422,8 @@ async function suggest(explore) {
  $("favoriteStatus").textContent = "Đang tải gợi ý…";
  try {
   const method = $("suggestMethod").value;
-  const result = await api("/api/recommend/personalized?" + new URLSearchParams({method, explore}));
+  const diversity = explore ? $("suggestDiversity").value : "near";
+  const result = await api("/api/recommend/personalized?" + new URLSearchParams({method, explore, diversity}));
   if (owner !== account) return;
   $("resultTitle").textContent = explore ? "Khám phá thêm" : "Gợi ý cho tôi";
   openPage("recommendations");
@@ -517,7 +560,7 @@ function openPage(page) {
 function showCurrentPage() {
  const hash = location.hash.slice(1);
  const page = Object.hasOwn(catalogRoutes, hash) ||
-  ["home","history","favorites","search","suggestions","recommendations","about","taste","group"].includes(hash) ? hash : "about";
+  ["home","history","favorites","search","suggestions","recommendations","about","taste","group","compare","collections","evaluation"].includes(hash) ? hash : "about";
  if (page === currentPage) return;
  currentPage = page;
  $("history").hidden = page !== "history";
@@ -530,6 +573,12 @@ function showCurrentPage() {
  $("favorites").hidden = page !== "favorites";
  $("taste").hidden = page !== "taste";
  $("group").hidden = page !== "group";
+ $("comparePage").hidden = page !== "compare";
+ $("collectionPage").hidden = page !== "collections";
+ $("evaluationPage").hidden = page !== "evaluation";
+ if (page === "collections") loadCollections();
+ if (page === "evaluation") loadEvaluation();
+ if (page === "favorites") loadQuickTaste();
  $("discover").hidden = !Object.hasOwn(catalogRoutes, page);
  $("homePopular").hidden = page !== "home";
  $("recommendationPage").hidden = page !== "recommendations";
@@ -580,7 +629,7 @@ $("searchForm").addEventListener("submit", event => {
 });
 Promise.all([loadStats(),loadPopular()]).catch(e=>{$("popularResults").textContent=e.message});
 
-function moviePicker(root, title) {
+function moviePicker(root, title, limit = 5) {
  const box = document.createElement("fieldset");
  const legend = document.createElement("legend");
  legend.textContent = title;
@@ -628,8 +677,9 @@ function moviePicker(root, title) {
     add.className = "secondary";
     add.textContent = "+ " + movie.title;
     add.onclick = () => {
-     if (selected.size >= 5 && !selected.has(movie.movieId)) {
-      status.textContent = "Bạn có thể chọn tối đa 5 phim.";
+     if (limit === 1) selected.clear();
+     if (selected.size >= limit && !selected.has(movie.movieId)) {
+      status.textContent = "Bạn có thể chọn tối đa " + limit + " phim.";
       return;
      }
      selected.set(movie.movieId, movie);
@@ -646,6 +696,245 @@ function moviePicker(root, title) {
  box.append(legend, form, results, chosen, status);
  root.append(box);
  return {box, selected, refresh};
+}
+
+const methodLabels = {
+ hybrid: "Hybrid mặc định", hybrid_tuned: "Hybrid tinh chỉnh", collaborative: "Collaborative",
+ content: "Content-Based", adjusted: "Adjusted Cosine", popularity: "Phổ biến"
+};
+const comparisonPicker = moviePicker($("comparePicker"), "Phim để so sánh", 1);
+let comparisonRequest = 0;
+async function compareRecommendations() {
+ const movie = comparisonPicker.selected.values().next().value;
+ const request = ++comparisonRequest;
+ const status = $("compareStatus");
+ $("compareOutput").replaceChildren();
+ if (!movie) {
+  status.textContent = "Chọn một phim trước khi so sánh.";
+  return;
+ }
+ status.textContent = "Đang so sánh Top 10 cho " + movie.title + "…";
+ try {
+  const {items} = await api("/api/recommend/compare/" + movie.movieId);
+  if (request !== comparisonRequest) return;
+  const counts = new Map();
+  for (const {movies} of items) for (const entry of movies) {
+   counts.set(entry.movieId, (counts.get(entry.movieId) || 0) + 1);
+  }
+  for (const {method, movies} of items) {
+   const section = document.createElement("section");
+   const heading = document.createElement("h3");
+   heading.textContent = methodLabels[method];
+   const list = document.createElement("ol");
+   for (const entry of movies) {
+    const row = document.createElement("li");
+    row.textContent = entry.title + (counts.get(entry.movieId) > 1
+     ? " · " + counts.get(entry.movieId) + " danh sách" : " · Riêng");
+    const explanation = movieExplanation(entry);
+    if (explanation) row.append(explanation);
+    list.append(row);
+   }
+   section.append(heading, movies.length ? list : "Chưa có phim phù hợp theo thuật toán này.");
+   $("compareOutput").append(section);
+  }
+  status.textContent = "Phim đầu vào: " + movie.title;
+ } catch (error) {
+  if (request === comparisonRequest) status.textContent = error.message;
+ }
+}
+$("compareRun").onclick = compareRecommendations;
+
+function movieExplanation(movie) {
+ const info = movie.explanation;
+ if (!info && !movie.member_scores) return null;
+ const details = document.createElement("details");
+ const summary = document.createElement("summary");
+ summary.textContent = movie.member_scores ? "Độ phù hợp theo thành viên" : "Vì sao gợi ý phim này?";
+ details.append(summary);
+ if (info) {
+  const explanation = document.createElement("p");
+  explanation.textContent = "Phim tham chiếu: " + info.seed_title +
+   " · Thể loại chung: " + (info.shared_genres.join(", ") || "—") +
+   " · " + info.common_raters + " người MovieLens cùng chấm hai phim.";
+  details.append(explanation);
+ }
+ if (movie.member_scores) {
+  const scores = document.createElement("ol");
+  for (const [index, score] of movie.member_scores.entries()) {
+   const item = document.createElement("li");
+   item.textContent = "Thành viên " + (index + 1) + " · " + Number(score).toFixed(3);
+   scores.append(item);
+  }
+  const note = document.createElement("p");
+  note.textContent = "Điểm 0 được dùng khi phim nằm ngoài danh sách ứng viên của thành viên.";
+  details.append(scores, note);
+ }
+ return details;
+}
+
+function collectionControl(movie) {
+ const details = document.createElement("details");
+ details.dataset.accountOnly = "";
+ const label = document.createElement("summary");
+ label.textContent = "Lưu vào bộ sưu tập";
+ const form = document.createElement("form");
+ const name = document.createElement("input");
+ name.setAttribute("aria-label", "Tên bộ sưu tập");
+ name.maxLength = 60;
+ name.value = "Phim muốn xem";
+ name.required = true;
+ const save = document.createElement("button");
+ save.textContent = "Lưu";
+ const status = document.createElement("p");
+ status.setAttribute("role", "status");
+ form.onsubmit = async event => {
+  event.preventDefault();
+  save.disabled = true;
+  try {
+   await api("/api/collections", "PUT", {name: name.value.trim(), movie_id: movie.movieId});
+   status.textContent = "Đã lưu.";
+  } catch (error) { status.textContent = error.message; }
+  finally { save.disabled = false; }
+ };
+ form.append(name, save, status);
+ details.append(label, form);
+ return details;
+}
+
+let collectionRequest = 0;
+async function loadCollections() {
+ const request = ++collectionRequest;
+ const root = $("collectionResults");
+ const status = $("collectionStatus");
+ root.replaceChildren();
+ await accountRestored;
+ if (!account || request !== collectionRequest) return;
+ status.textContent = "Đang tải bộ sưu tập…";
+ try {
+  const {items} = await api("/api/collections");
+  if (request !== collectionRequest) return;
+  status.textContent = items.length ? "" : "Chưa có phim lưu. Bạn có thể lưu phim từ thẻ kết quả.";
+  for (const group of items) {
+   const section = document.createElement("section");
+   const name = document.createElement("h3");
+   name.textContent = group.name;
+   section.append(name);
+   for (const movie of group.movies) {
+    const row = document.createElement("p");
+    const remove = document.createElement("button");
+    remove.className = "secondary";
+    remove.textContent = "Bỏ khỏi bộ sưu tập";
+    remove.onclick = async () => {
+     remove.disabled = true;
+     try {
+      await api("/api/collections", "DELETE", {name: group.name, movie_id: movie.movieId});
+      await loadCollections();
+     } catch (error) { status.textContent = error.message; remove.disabled = false; }
+    };
+    row.append(movie.title + " ", remove);
+    section.append(row);
+   }
+   root.append(section);
+  }
+ } catch (error) {
+  if (request === collectionRequest) status.textContent = error.message;
+ }
+}
+
+let quickTasteLoaded = false;
+async function loadQuickTaste() {
+ if (quickTasteLoaded) return;
+ await accountRestored;
+ if (!account || quickTasteLoaded) return;
+ const panel = $("quickTaste");
+ if (!accountFavorites.length) panel.open = true;
+ try {
+  const {items} = await api("/api/popular?limit=12");
+  $("quickTasteMovies").replaceChildren(...items.map(movie => {
+   const label = document.createElement("label");
+   const checkbox = document.createElement("input");
+   checkbox.type = "checkbox";
+   checkbox.value = movie.movieId;
+   checkbox.checked = accountFavorites.some(favorite => favorite.movieId === movie.movieId);
+   label.append(checkbox, movie.title);
+   return label;
+  }));
+  quickTasteLoaded = true;
+ } catch (error) { $("quickTasteStatus").textContent = error.message; }
+}
+$("quickTasteSave").onclick = async () => {
+ const status = $("quickTasteStatus");
+ const ids = [...$("quickTasteMovies").querySelectorAll("input:checked")].map(input => Number(input.value));
+ if (!ids.length || new Set([...ids, ...accountFavorites.map(movie => movie.movieId)]).size > 5) {
+  status.textContent = "Chọn ít nhất một phim và giữ tổng số phim yêu thích tối đa là 5.";
+  return;
+ }
+ $("quickTasteSave").disabled = true;
+ try {
+  for (const id of ids) {
+   if (!accountFavorites.some(movie => movie.movieId === id)) await api("/api/favorites/" + id, "PUT");
+  }
+  await loadAccountFavorites();
+  showFavorites();
+  await suggest(false);
+ } catch (error) {
+  status.textContent = error.message;
+  try { await loadAccountFavorites(); showFavorites(); } catch {}
+ } finally { $("quickTasteSave").disabled = false; }
+};
+
+let evaluationLoaded = false;
+async function loadEvaluation() {
+ if (evaluationLoaded) return;
+ const status = $("evaluationStatus");
+ status.textContent = "Đang tải số liệu đánh giá…";
+ try {
+  const report = await api("/api/evaluation");
+  const table = document.createElement("table");
+  const headers = table.createTHead().insertRow();
+  for (const label of ["Phương pháp", "NDCG@10", "Recall@10", "Precision@10", "MAP@10", "Hit Rate@10", "Độ phủ"]) {
+   const cell = document.createElement("th");
+   cell.scope = "col";
+   cell.textContent = label;
+   headers.append(cell);
+  }
+  const body = table.createTBody();
+  for (const [method, scores] of Object.entries(report.metrics)) {
+   const row = body.insertRow();
+   row.insertCell().textContent = methodLabels[method] || method;
+   for (const metric of ["ndcg_at_10", "recall_at_10", "precision_at_10", "map_at_10", "hit_rate_at_10", "catalog_coverage"]) {
+    row.insertCell().textContent = Number(scores[metric]).toLocaleString("vi-VN", {style:"percent", maximumFractionDigits:2});
+   }
+  }
+  const chart = document.createElement("div");
+  chart.className = "model-metric-bars";
+  const metricChoice = document.createElement("select");
+  metricChoice.setAttribute("aria-label", "Chỉ số trên biểu đồ");
+  for (const [value, label] of [["ndcg_at_10", "NDCG@10"], ["recall_at_10", "Recall@10"], ["catalog_coverage", "Độ phủ danh mục"]]) {
+   metricChoice.add(new Option(label, value));
+  }
+  const chartRows = document.createElement("div");
+  function drawMetrics() {
+   const metric = metricChoice.value;
+   const max = Math.max(...Object.values(report.metrics).map(row => row[metric]));
+   chartRows.replaceChildren();
+   for (const [method, scores] of Object.entries(report.metrics)) {
+    const label = document.createElement("label");
+    const meter = document.createElement("meter");
+    meter.max = max || 1;
+    meter.value = scores[metric];
+    label.append(methodLabels[method] || method, meter, scores[metric].toFixed(4));
+    chartRows.append(label);
+   }
+  }
+  metricChoice.onchange = drawMetrics;
+  drawMetrics();
+  chart.append(metricChoice, chartRows);
+  $("evaluationResults").replaceChildren(chart, table);
+  status.textContent = report.dataset + " · " + report.users_evaluated + " người dùng · " +
+   (report.test_holdout_fraction * 100) + "% tương tác mới nhất để kiểm tra · Phim phù hợp khi được chấm từ 4/5.";
+  evaluationLoaded = true;
+ } catch (error) { status.textContent = error.message; }
 }
 
 const taste = moviePicker($("tasteMovies"), "Phim yêu thích");

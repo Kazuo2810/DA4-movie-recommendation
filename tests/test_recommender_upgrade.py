@@ -39,7 +39,15 @@ def test_search_explanation_and_exclusions(tmp_path):
     }, path)
     model = MovieRecommender(path)
     assert model.search("Toy Stroy")[0]["movieId"] == 1
-    assert model.recommend_for_movie(1)[0]["reasons"]
+    first = model.recommend_for_movie(1)[0]
+    assert first["reasons"]
+    assert first["explanation"]["seed_title"] == "Toy Story (1995)"
+    assert first["explanation"]["shared_genres"] == ["Animation"]
+    assert first["explanation"]["common_raters"] == 0
+    assert model.recommend_from_favorites([1], method="hybrid_tuned") == model.recommend_from_favorites(
+        [1], collaborative_weight=0.85
+    )
+    assert [movie["movieId"] for movie in model.recommend_from_favorites([1], method="content")] == [2]
     assert [movie["movieId"] for movie in model.recommend_from_favorites(
         [1], excluded=[2], explore=True
     )] == [3]

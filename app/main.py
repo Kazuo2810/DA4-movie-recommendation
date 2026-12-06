@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import json
 from asyncio import gather
 from itertools import zip_longest
 from pathlib import Path
@@ -16,7 +17,7 @@ from fastapi.staticfiles import StaticFiles
 
 from .model_api import get_model
 from . import model_api
-from . import admin, auth, database, favorites, history, preferences
+from . import admin, auth, database, favorites, history, preferences, collections
 
 ROOT = Path(__file__).resolve().parents[1]
 STATIC = ROOT / "static"
@@ -65,6 +66,18 @@ async def model_request(path, *, method="GET", params=None, payload=None):
         return data
     except ValueError as exc:
         raise HTTPException(502, "API mô hình trả về dữ liệu không hợp lệ.") from exc
+
+
+@app.get("/api/evaluation")
+def evaluation():
+    return json.loads((ROOT / "reports" / "evaluation_latest_small.json").read_text(encoding="utf-8"))
+
+
+@app.get("/api/recommend/compare/{movie_id}")
+async def compare_movie(movie_id: int):
+    if MODEL_API_URL:
+        return await model_request(f"/api/recommend/compare/{movie_id}")
+    return await run_in_threadpool(model_api.compare_movie, movie_id)
 
 
 @app.get("/api/recommend/user/{user_id:int}")
@@ -255,11 +268,14 @@ async def save_preference(movie_id: int, feedback: preferences.Feedback, user=De
 
 @app.get("/api/recommend/personalized", dependencies=[Depends(favorites_enabled)])
 async def personalized(response: Response, explore: bool = False,
-                       method: Literal["hybrid", "adjusted"] = "hybrid",
+                       method: Literal["hybrid", "adjusted", "hybrid_tuned"] = "hybrid",
+                       diversity: Literal["near", "balanced", "wide"] | None = None,
                        user=Depends(auth.current_user)):
     response.headers["Cache-Control"] = "private, no-store"
     profile = await run_in_threadpool(preferences.profile, user["id"])
     profile.update(explore=explore, method=method)
+    if diversity is not None:
+        profile["diversity"] = diversity
     if MODEL_API_URL:
         return await model_request("/api/recommend/personalized", method="POST", payload=profile)
     return model_api.recommend_personalized(model_api.PersonalizedSeeds(**profile), limit=12)
@@ -334,8 +350,11 @@ async def recommend_group(profile: GroupProfiles):
     candidates = {movie["movieId"]: movie for ranking in member_rankings for movie in ranking
                   if movie["movieId"] not in selected}
 
+    def individual_scores(movie_id):
+        return [scores_by_id.get(movie_id, 0) for scores_by_id in scores]
+
     def group_score(movie_id):
-        individual = [scores_by_id.get(movie_id, 0) for scores_by_id in scores]
+        individual = individual_scores(movie_id)
         average = sum(individual) / len(individual)
         return (min(individual), average) if profile.strategy == "balanced" else (average,)
 
@@ -343,7 +362,7 @@ async def recommend_group(profile: GroupProfiles):
              if profile.strategy == "balanced" else "Ưu tiên điểm trung bình của cả nhóm")
     ranked = sorted(candidates, key=group_score, reverse=True)[:12]
     return {"items": [{**candidates[mid], "recommendation_score": round(group_score(mid)[-1], 4),
-                       "reasons": [label]} for mid in ranked]}
+                       "reasons": [label], "member_scores": individual_scores(mid)} for mid in ranked]}
 
 
 @app.post("/api/recommend/pick")
@@ -382,3 +401,42 @@ async def pick_movie(profile: MoviePick):
         candidates = list(available.values())
     alternatives = [movie for movie in candidates if movie["movieId"] != profile.previous]
     return {"items": [choice((alternatives or candidates)[:12])] if candidates else []}
+
+
+class CollectionMovie(BaseModel):
+    name: str = Field(min_length=1, max_length=60)
+    movie_id: int = Field(gt=0)
+
+
+@app.get("/api/collections", dependencies=[Depends(favorites_enabled)])
+async def saved_collections(response: Response, user=Depends(auth.current_user)):
+    response.headers["Cache-Control"] = "private, no-store"
+    rows = await run_in_threadpool(collections.list_movies, user["id"])
+    ids = list(dict.fromkeys(movie_id for _, movie_id in rows))
+    if MODEL_API_URL:
+        pages = await gather(*(model_request("/api/movies/batch", method="POST",
+                                             payload={"movie_ids": ids[start:start + 30]})
+                               for start in range(0, len(ids), 30)))
+        movies = {movie["movieId"]: movie for page in pages for movie in page["items"]}
+    else:
+        movies = {mid: recommender.movie_details(mid) for mid in ids if mid in recommender.movie_to_idx}
+    groups = {}
+    for name, movie_id in rows:
+        if movie_id in movies:
+            groups.setdefault(name, []).append(movies[movie_id])
+    return {"items": [{"name": name, "movies": movies} for name, movies in groups.items()]}
+
+
+@app.put("/api/collections", dependencies=[Depends(auth.browser_write), Depends(favorites_enabled)])
+@app.delete("/api/collections", dependencies=[Depends(auth.browser_write), Depends(favorites_enabled)])
+async def update_collection(request: Request, entry: CollectionMovie, user=Depends(auth.current_user)):
+    name = entry.name.strip()
+    if not name:
+        raise HTTPException(422, "Hãy nhập tên bộ sưu tập.")
+    if request.method == "PUT":
+        await movie_details(entry.movie_id)
+    try:
+        await run_in_threadpool(collections.update, user["id"], name, entry.movie_id, request.method == "PUT")
+    except collections.CollectionFull as exc:
+        raise HTTPException(409, "Bạn có thể lưu tối đa 150 mục trong các bộ sưu tập.") from exc
+    return {"ok": True}
