@@ -5,9 +5,9 @@
  const root = document.documentElement;
 
  try {
-  root.dataset.theme = localStorage.getItem(themeKey) === "dark" ? "dark" : "light";
+  root.dataset.theme = localStorage.getItem(themeKey) === "light" ? "light" : "dark";
  } catch {
-  root.dataset.theme = "light";
+  root.dataset.theme = "dark";
  }
 
  document.addEventListener("DOMContentLoaded", () => {

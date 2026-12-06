@@ -4,16 +4,16 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CineMatch · DA4</title>
-<link rel="stylesheet" href="/static/cinematch.css?v=5">
-<script src="/static/cinematch-theme.js?v=1"></script>
+<link rel="stylesheet" href="/static/cinematch.css?v=cinema">
+<script src="/static/cinematch-theme.js?v=2"></script>
 </head>
 <body>
 <div class="workspace">
  <aside class="workspace-sidebar">
-  <a href="#about" class="site-name">CineMatch <small>DA4</small></a>
+  <a href="#home" class="site-name"><span class="site-mark" aria-hidden="true">▶</span> CineMatch <small>DA4</small></a>
  <nav class="catalog-nav" aria-label="Điều hướng CineMatch">
-  <a href="#about" aria-current="page">Giới thiệu</a>
-  <a href="#home">Trang chủ</a>
+  <a href="#home" aria-current="page">Trang chủ</a>
+  <a href="#about">Giới thiệu</a>
   <a href="#discover" data-catalog="browse">Khám phá phim</a>
   <a href="#top" data-catalog="top">Top 10</a>
   <a href="#rated" data-catalog="rated">Đánh giá cao</a>
@@ -22,21 +22,46 @@
   <a href="#group">Gợi ý cho nhóm</a>
   <a href="#suggestions">Gợi ý</a>
  </nav>
- </aside>
+ <section class="rail-block library-nav">
+  <h2>Thư viện</h2>
+  <nav class="site-actions" aria-label="Tài khoản và thư viện">
+   <a href="#history" class="site-action" id="historyLink">↶ Lịch sử</a>
+   <a href="#favorites" class="site-action">♡ Gợi ý cho tôi</a>
+   <a href="#collections" class="site-action">Phim muốn xem</a>
+   <a href="#compare" class="site-action">So sánh thuật toán</a>
+   <a href="#evaluation" class="site-action">Đánh giá mô hình</a>
+  </nav>
+ </section>
+  </aside>
  <div class="workspace-content">
   <header class="workspace-search">
   <form class="site-search" id="searchForm" role="search">
    <input id="query" type="search" aria-label="Tìm theo tên phim" placeholder="Nhập tên phim…" required>
    <button type="submit">Tìm phim</button>
   </form>
+  <div class="topbar-actions"><div class="theme-controls" role="group" aria-label="Chọn giao diện">
+   <button type="button" data-theme-choice="light" aria-pressed="true" aria-label="Giao diện sáng" title="Giao diện sáng"><span aria-hidden="true">☀︎</span></button>
+   <button type="button" data-theme-choice="dark" aria-pressed="false" aria-label="Giao diện tối" title="Giao diện tối"><span aria-hidden="true">☾</span></button>
+  </div><details id="accountMenu"><summary class="site-action" id="accountMenuLabel">Đăng nhập</summary><section class="panel account-popover"><h2>Tài khoản DA4</h2>
+<a id="loginForm" class="site-action" href="/oauth/login">Đăng nhập bằng Shared Auth</a>
+<button id="logoutButton" type="button" class="secondary" hidden>Đăng xuất</button>
+<a id="adminLink" class="site-action" href="/admin" hidden>Quản trị</a>
+<p id="accountStatus" role="status"></p></section></details></div>
   </header>
-<div class="intro" id="home" hidden><div class="eyebrow">Data Science Project · DA4</div><h1>Gợi ý phim CineMatch</h1><div class="sub">Khám phá phim phù hợp bằng cách kết hợp Collaborative Filtering và Content-Based Filtering trên bộ dữ liệu MovieLens.</div></div>
-<main id="browsePage" hidden>
-<section class="stats" id="stats">
-<div class="stat"><b>—</b><span>Phim</span></div><div class="stat"><b>—</b><span>Người dùng</span></div><div class="stat"><b>—</b><span>Lượt đánh giá</span></div><div class="stat"><b>—</b><span>Điểm trung bình</span></div>
+<section class="intro cinema-hero" id="home" aria-labelledby="homeTitle">
+ <div class="hero-copy">
+  <p class="eyebrow">Gợi ý phim theo sở thích</p>
+  <h1 id="homeTitle">Tối nay xem phim gì?</h1>
+  <p class="sub">Tìm phim hợp gu hoặc chọn một bộ phim để xem cùng bạn bè.</p>
+  <div class="hero-actions">
+   <a class="hero-primary" href="#discover">Khám phá phim</a>
+   <a class="hero-secondary" href="#group">Gợi ý cho nhóm</a>
+  </div>
+ </div>
 </section>
+<main id="browsePage" hidden>
 <section id="search-panel" class="panel" hidden><h2>Kết quả tìm phim</h2><div id="searchResults" class="cards"></div></section>
-<section class="panel sample-panel" id="samplePage">
+<section class="panel sample-panel" id="samplePage" hidden>
 <div><h2>Gợi ý theo hồ sơ mẫu MovieLens</h2><p class="muted">Nhập userId có trong MovieLens (1–610).</p><div class="controls"><input id="userId" type="number" min="1" max="610" value="1" placeholder="Ví dụ: 1"><button onclick="recommendUser()">Gợi ý phim</button></div></div>
 </section>
 
@@ -104,10 +129,22 @@
   <button type="button" class="secondary" id="catalogNext">Trang sau</button>
  </div>
 </section>
-<section class="results" id="homePopular"><div class="results-head"><h2>Phim phổ biến</h2></div><div class="cards" id="popularResults">Đang tải phim…</div></section>
+<div id="homeShelves" hidden>
+ <section class="results" id="recentShelf" hidden data-account-only>
+  <div class="results-head"><h2>Phim đã chọn gần đây</h2><a class="section-link" href="#history">Xem lịch sử</a></div>
+  <div class="cards movie-shelf" id="recentMovies"></div>
+ </section>
+ <section class="results" id="homePopular">
+  <div class="results-head"><h2>Phim phổ biến</h2><a class="section-link" href="#top">Xem Top 10</a></div>
+  <div class="cards movie-shelf" id="popularResults">Đang tải phim…</div>
+ </section>
+</div>
+<section class="stats" id="stats">
+<div class="stat"><b>—</b><span>Phim</span></div><div class="stat"><b>—</b><span>Người dùng</span></div><div class="stat"><b>—</b><span>Lượt đánh giá</span></div><div class="stat"><b>—</b><span>Điểm trung bình</span></div>
+</section>
 <section class="results" id="recommendationPage"><div class="results-head"><h2 id="resultTitle">Kết quả gợi ý</h2><button class="secondary" id="popularShortcut">Xem phim phổ biến</button></div><div class="cards" id="results"><div class="empty">Chọn phim hoặc hồ sơ mẫu để nhận gợi ý.</div></div></section>
 </main>
-<main id="about">
+<main id="about" hidden>
   <header class="panel about-hero">
     <p class="eyebrow">Dự án 4 · MovieLens</p>
     <h1 id="aboutTitle" tabindex="-1">Giới thiệu CineMatch</h1>
@@ -145,33 +182,7 @@
 </main>
 <footer>MovieLens latest-small · GroupLens Research, University of Minnesota · Kết quả gợi ý mang tính tham khảo. Poster từ <a href="https://www.themoviedb.org/">TMDB</a>. CineMatch sử dụng dữ liệu TMDB và không được TMDB xác nhận.</footer>
  </div>
-<aside class="workspace-rail" aria-label="Thông tin tài khoản và giao diện">
- <section class="rail-block">
-  <h2>Thư viện</h2>
-  <nav class="site-actions" aria-label="Tài khoản và thư viện">
-   <a href="#history" class="site-action" id="historyLink">↶ Lịch sử</a>
-   <a href="#favorites" class="site-action">♡ Gợi ý cho tôi</a>
-   <a href="#collections" class="site-action">Phim muốn xem</a>
-   <a href="#compare" class="site-action">So sánh thuật toán</a>
-   <a href="#evaluation" class="site-action">Đánh giá mô hình</a>
-  </nav>
- </section>
- <section class="rail-block">
-  <h2>Tài khoản</h2>
-  <details id="accountMenu"><summary class="site-action" id="accountMenuLabel">Đăng nhập</summary><section class="panel account-popover"><h2>Tài khoản DA4</h2>
-<a id="loginForm" class="site-action" href="/oauth/login">Đăng nhập bằng Shared Auth</a>
-<button id="logoutButton" type="button" class="secondary" hidden>Đăng xuất</button>
-<a id="adminLink" class="site-action" href="/admin" hidden>Quản trị</a>
-<p id="accountStatus" role="status"></p></section></details>
- </section>
- <section class="rail-block">
-  <h2>Giao diện</h2>
-  <div class="theme-controls" role="group" aria-label="Chọn giao diện">
-   <button type="button" data-theme-choice="light" aria-pressed="true" aria-label="Giao diện sáng" title="Giao diện sáng"><span aria-hidden="true">☀︎</span></button>
-   <button type="button" data-theme-choice="dark" aria-pressed="false" aria-label="Giao diện tối" title="Giao diện tối"><span aria-hidden="true">☾</span></button>
-  </div>
- </section>
-</aside>
+
 </div>
 <script>
 const $=id=>document.getElementById(id);
@@ -327,12 +338,22 @@ function render(items, target = "results") {
   favorite.dataset.accountOnly = "";
   favorite.textContent = "Lưu yêu thích";
   favorite.onclick = () => updateFavorite(movie, true);
-  card.append(moviePoster(movie), title, genres, rating, similar, favorite, choose, selectionStatus);
+  card.append(moviePoster(movie), title, genres, rating, similar);
+  let actions = card;
+  if (root.classList.contains("movie-shelf")) {
+   actions = document.createElement("details");
+   actions.className = "shelf-actions";
+   const summary = document.createElement("summary");
+   summary.textContent = "Tùy chọn phim";
+   actions.append(summary);
+   card.append(actions);
+  }
+  actions.append(favorite, choose, selectionStatus);
   if (movie.reasons?.length) {
    const reason = document.createElement("p");
    reason.className = "muted";
    reason.textContent = "Vì sao gợi ý? " + movie.reasons.join(" · ");
-   card.append(reason);
+   actions.append(reason);
   }
   const compare = document.createElement("button");
   compare.className = "secondary";
@@ -344,10 +365,10 @@ function render(items, target = "results") {
    openPage("compare");
    compareRecommendations();
   };
-  card.append(compare, collectionControl(movie));
+  actions.append(compare, collectionControl(movie));
   const explanation = movieExplanation(movie);
-  if (explanation) card.append(explanation);
-  card.append(preferenceControls(movie));
+  if (explanation) actions.append(explanation);
+  actions.append(preferenceControls(movie));
   root.append(card);
  }
 }
@@ -487,6 +508,14 @@ async function recordHistory(item) {
 
 function renderHistory() {
  const root = $("historyItems");
+ const recentMovies = new Map();
+ if (account) for (const entry of activityHistory) {
+  const movie = entry.type === "selection" ? entry.items?.[0] : null;
+  if (movie && !recentMovies.has(movie.movieId)) recentMovies.set(movie.movieId, movie);
+  if (recentMovies.size === 6) break;
+ }
+ $("recentShelf").hidden = !recentMovies.size;
+ if (recentMovies.size) render([...recentMovies.values()], "recentMovies");
  root.replaceChildren();
  if (!account) return;
  $("clearHistory").disabled = !activityHistory.length;
@@ -560,7 +589,7 @@ function openPage(page) {
 function showCurrentPage() {
  const hash = location.hash.slice(1);
  const page = Object.hasOwn(catalogRoutes, hash) ||
-  ["home","history","favorites","search","suggestions","recommendations","about","taste","group","compare","collections","evaluation"].includes(hash) ? hash : "about";
+  ["home","history","favorites","search","suggestions","recommendations","about","taste","group","compare","collections","evaluation"].includes(hash) ? hash : "home";
  if (page === currentPage) return;
  currentPage = page;
  $("history").hidden = page !== "history";
@@ -580,7 +609,7 @@ function showCurrentPage() {
  if (page === "evaluation") loadEvaluation();
  if (page === "favorites") loadQuickTaste();
  $("discover").hidden = !Object.hasOwn(catalogRoutes, page);
- $("homePopular").hidden = page !== "home";
+ $("homeShelves").hidden = page !== "home";
  $("recommendationPage").hidden = page !== "recommendations";
  document.querySelectorAll(".catalog-nav a, .site-actions a").forEach(link => {
   if (link.hash === "#" + page) link.setAttribute("aria-current", "page");
