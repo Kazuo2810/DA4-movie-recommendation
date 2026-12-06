@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CineMatch · DA4</title>
-<link rel="stylesheet" href="/static/cinematch.css?v=2">
+<link rel="stylesheet" href="/static/cinematch.css?v=3">
 <script src="/static/cinematch-theme.js?v=1"></script>
 </head>
 <body>
@@ -569,6 +569,7 @@ async function loadCatalog(page = 1, mode = "browse") {
   const {items, total} = await api("/api/catalog?" + query);
   if (request !== catalogRequest) return;
   catalogPage = page;
+  $("catalogResults").dataset.mode = mode;
   render(items, "catalogResults");
   const label = mode === "top" ? "Top 10 · Từ 20 lượt đánh giá" : mode === "random" ? "Phim ngẫu nhiên" :
    order === "rated" ? total + " phim · Từ 20 lượt đánh giá" : total + " phim";
