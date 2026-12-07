@@ -48,9 +48,9 @@ python -m training.train
 python -m training.evaluate
 ```
 
-Bộ đánh giá dùng một global temporal holdout: sắp xếp toàn bộ tương tác theo timestamp và giữ lại 20% tương tác mới nhất làm cửa sổ test. Mọi tương tác tại hoặc sau cutoff đều bị loại khỏi train, tránh dùng dữ liệu tương lai của người dùng khác. Rating >= 4.0 là mục tiêu phù hợp; rating dưới 4.0 vẫn được giữ làm kết quả không phù hợp. Người dùng cần ít nhất ba rating phù hợp trong train và ít nhất một rating phù hợp trong holdout.
+Bộ đánh giá dùng temporal holdout theo từng người dùng: sắp xếp lịch sử của mỗi người theo timestamp và giữ lại 20% tương tác mới nhất làm cửa sổ holdout. Toàn bộ tương tác trong cửa sổ này, kể cả rating dưới 4.0, đều bị loại khỏi train; rating >= 4.0 là mục tiêu phù hợp, rating thấp hơn được giữ làm kết quả không phù hợp. Người dùng cần ít nhất ba rating phù hợp trong train và ít nhất một rating phù hợp trong holdout.
 
-Tags cũng được lọc theo thời gian: chỉ tag có timestamp không muộn hơn timestamp lớn nhất của tập rating huấn luyện mới được dùng để tạo đặc trưng nội dung. Cách này tránh đưa tag tương lai vào lần đánh giá quá khứ.
+Tags cũng được lọc theo thời gian: mô hình validation/test chỉ dùng tag có timestamp không muộn hơn timestamp sớm nhất trong cửa sổ holdout tương ứng. Đây là cutoff bảo thủ để tránh đưa tag tương lai vào đánh giá quá khứ.
 
 Báo cáo so sánh Hybrid mặc định, Hybrid tinh chỉnh, Collaborative, Content-Based, Adjusted Cosine và Popularity bằng Precision@10, Recall@10, NDCG@10, MAP@10, Hit Rate@10 và Catalog Coverage. Trọng số Hybrid được chọn trên validation; test chỉ dùng một lần để báo cáo kết quả. Kết quả được ghi vào `reports/evaluation_latest_small.json`.
 
