@@ -3,19 +3,65 @@ services:
     name: DA4-movie-recommendation
     runtime: python
     plan: free
+    branch: main
+    rootDir: .
     buildCommand: pip install -r requirements-web.txt
     startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /health
+    autoDeployTrigger: checksPass
     buildFilter:
-      paths: [app/**, static/**, requirements-web.txt, render.yaml]
+      paths:
+        - app/**
+        - static/**
+        - requirements-web.txt
+        - render.yaml
     envVars:
       - key: DA4_MODEL_API_URL
         value: https://da4-movie-model-api.onrender.com
+      - key: DA4_MODEL_API_TOKEN
+        sync: false
+      - key: DA4_DATABASE_URL
+        sync: false
+      - key: AUTH_SERVICE_URL
+        value: https://shared-auth-1cvp.onrender.com
+      - key: IDP_ISSUER
+        value: https://shared-auth-1cvp.onrender.com
+      - key: OAUTH_CLIENT_ID
+        value: da4-web
+      - key: OAUTH_CLIENT_SECRET
+        sync: false
+      - key: OAUTH_REQUIRED_SCOPE
+        value: da4:access
+      - key: JWT_SECRET
+        sync: false
+      - key: PUBLIC_BASE_URL
+        value: https://da4-movie-recommendation.onrender.com
+      - key: COOKIE_SECURE
+        value: "1"
+
   - type: web
     name: da4-movie-model-api
     runtime: python
     plan: free
+    branch: main
+    rootDir: .
     autoDeployTrigger: off
     buildCommand: pip install -r requirements-model.txt
     startCommand: python -m training.fetch_artifact && uvicorn app.model_api:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /health
+    buildFilter:
+      paths:
+        - app/**
+        - training/**
+        - artifacts/**
+        - requirements-model.txt
+        - render.yaml
+    envVars:
+      - key: MODEL_API_TOKEN
+        sync: false
+      - key: MODEL_ARTIFACT_URL
+        sync: false
+      - key: MODEL_ARTIFACT_SHA256
+        sync: false
+      - key: MODEL_ARTIFACT_PATH
+        value: /tmp/da4-model.joblib
