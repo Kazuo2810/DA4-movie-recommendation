@@ -6,7 +6,7 @@ Xây dựng hệ thống gợi ý phim CineMatch sử dụng dữ liệu MovieLe
 
 ## 2. Dữ liệu
 
-Nguồn dữ liệu: GroupLens Research – MovieLens latest-small. Các tệp sử dụng gồm ratings.csv, movies.csv và tags.csv. Thang điểm đánh giá từ 0.5 đến 5.0.
+Nguồn dữ liệu: GroupLens Research – MovieLens latest-small. Các tệp sử dụng gồm ratings.csv, movies.csv và tags.csv. Thang điểm đánh giá từ 0.5 đến 5.0. Bộ dữ liệu có 9.742 phim, 610 hồ sơ mẫu, 100.836 lượt đánh giá và 3.683 lượt gắn thẻ.
 
 - ratings.csv: lịch sử chấm điểm của người dùng MovieLens.
 - movies.csv: mã phim, tên phim và thể loại.
@@ -70,18 +70,27 @@ Các chỉ số được tính theo từng người dùng rồi lấy trung bìn
 
 ### 4.4 Kết quả thực nghiệm
 
-Kết quả số liệu được tạo tự động trong reports/evaluation_latest_small.json bởi GitHub Actions. Bảng kết quả cuối cùng sẽ được đồng bộ sau khi workflow chạy hoàn tất trên mã nguồn đã sửa; không sử dụng lại các con số của lần đánh giá trước khi lọc tags theo timestamp.
+Workflow GitHub Actions đã chạy thành công trên mã nguồn đã sửa. Kết quả ghi nhận 589 người dùng đủ điều kiện, 20.157 tương tác trong cửa sổ test (trong đó có 9.503 tương tác phù hợp), 79.415 tương tác huấn luyện và 9.742 phim trong catalog. Ngưỡng relevance là rating >= 4.0. Validation gồm 574 người dùng; trọng số Hybrid được chọn là 85% Collaborative Filtering và 15% Content-Based theo NDCG@10 trên validation.
 
 | Phương pháp | Precision@10 | Recall@10 | NDCG@10 | MAP@10 | Hit Rate@10 | Catalog Coverage |
 |---|---:|---:|---:|---:|---:|---:|
-| Hybrid mặc định | Đang cập nhật | Đang cập nhật | Đang cập nhật | Đang cập nhật | Đang cập nhật | Đang cập nhật |
-| Hybrid tinh chỉnh | Đang cập nhật | Đang cập nhật | Đang cập nhật | Đang cập nhật | Đang cập nhật | Đang cập nhật |
-| Collaborative Filtering | Đang cập nhật | Đang cập nhật | Đang cập nhật | Đang cập nhật | Đang cập nhật | Đang cập nhật |
-| Adjusted Cosine | Đang cập nhật | Đang cập nhật | Đang cập nhật | Đang cập nhật | Đang cập nhật | Đang cập nhật |
-| Content-Based | Đang cập nhật | Đang cập nhật | Đang cập nhật | Đang cập nhật | Đang cập nhật | Đang cập nhật |
-| Popularity | Đang cập nhật | Đang cập nhật | Đang cập nhật | Đang cập nhật | Đang cập nhật | Đang cập nhật |
+| Hybrid mặc định | 0.059932 | 0.069842 | 0.081141 | 0.038487 | 0.370119 | **0.207247** |
+| Hybrid tinh chỉnh | **0.067402** | **0.080131** | **0.090478** | **0.043289** | **0.393888** | 0.190002 |
+| Collaborative Filtering | 0.064177 | 0.077927 | 0.087438 | 0.041585 | 0.387097 | 0.178916 |
+| Adjusted Cosine | 0.048387 | 0.050419 | 0.064331 | 0.028364 | 0.325976 | 0.140320 |
+| Content-Based | 0.007810 | 0.007117 | 0.009491 | 0.003361 | 0.067912 | 0.160953 |
+| Popularity | 0.058065 | 0.048204 | 0.075781 | 0.036527 | 0.319185 | 0.010060 |
 
-Không kết luận phương pháp tốt nhất chỉ dựa trên một chỉ số. Cần xem đồng thời chất lượng xếp hạng, khả năng tìm thấy phim phù hợp và độ phủ danh mục. Kết quả của lần chạy mới là căn cứ để đưa ra nhận xét cuối cùng.
+Nhận xét:
+- Hybrid tinh chỉnh đạt kết quả cao nhất ở Precision@10, Recall@10, NDCG@10, MAP@10 và Hit Rate@10 trong lần đánh giá này.
+- Collaborative Filtering là phương pháp đứng kế tiếp ở các chỉ số xếp hạng chính, cho thấy tín hiệu tương tác cộng đồng có ích cho dữ liệu MovieLens.
+- Hybrid mặc định có Catalog Coverage cao nhất (0.207247), tức bao phủ nhiều phim khác nhau hơn các phương pháp còn lại trong lần chạy này.
+- Popularity có kết quả xếp hạng khá nhưng độ phủ thấp (0.010060), phản ánh danh sách gợi ý tập trung vào nhóm phim phổ biến.
+- Content-Based đơn lẻ có kết quả thấp trong cấu hình hiện tại. Cần cân nhắc độ thưa của tags và việc nội dung phim trong dữ liệu chỉ có thể loại cùng tags.
+
+Các số liệu là kết quả của một lần chạy temporal holdout cụ thể, không phải bằng chứng rằng một thuật toán luôn tốt nhất trên mọi tập dữ liệu hoặc mọi nhóm người dùng. Các kết quả chi tiết, gồm validation và cold-start, được lưu trong reports/evaluation_latest_small.json.
+
+Không kết luận phương pháp tốt nhất chỉ dựa trên một chỉ số. Cần xem đồng thời chất lượng xếp hạng, khả năng tìm thấy phim phù hợp và độ phủ danh mục.
 
 ## 5. So sánh trực quan trên website
 
