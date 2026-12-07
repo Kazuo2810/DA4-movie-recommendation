@@ -57,12 +57,26 @@ def zipfile_is_valid(payload: bytes) -> bool:
     return payload[:4] == b"PK\x03\x04" or payload[:4] == b"PK\x05\x06"
 
 
+def filter_tags_to_training_window(tags: pd.DataFrame, ratings: pd.DataFrame) -> pd.DataFrame:
+    """Exclude tags created after the latest rating available to this training run."""
+    if "timestamp" not in ratings.columns:
+        return tags.copy()
+    if "timestamp" not in tags.columns:
+        return tags.iloc[0:0].copy()
+    rating_times = pd.to_numeric(ratings["timestamp"], errors="coerce").dropna()
+    if rating_times.empty:
+        return tags.iloc[0:0].copy()
+    tag_times = pd.to_numeric(tags["timestamp"], errors="coerce")
+    return tags.loc[tag_times.notna() & (tag_times <= rating_times.max())].copy()
+
+
 def main(ratings_data=None, artifact_dir=ARTIFACT_DIR):
     download_dataset()
     folder = DATA_DIR / "ml-latest-small"
     ratings = pd.read_csv(folder / "ratings.csv") if ratings_data is None else ratings_data
     movies = pd.read_csv(folder / "movies.csv")
     tags = pd.read_csv(folder / "tags.csv")
+    tag_applications_available = len(tags)
 
     required_ratings = {"userId", "movieId", "rating"}
     required_movies = {"movieId", "title", "genres"}
@@ -70,6 +84,10 @@ def main(ratings_data=None, artifact_dir=ARTIFACT_DIR):
         raise ValueError("ratings.csv is missing required columns.")
     if not required_movies.issubset(movies.columns):
         raise ValueError("movies.csv is missing required columns.")
+
+    # Tags are timestamped user feedback, not timeless metadata. Restrict them
+    # to information available by the end of this training period.
+    tags = filter_tags_to_training_window(tags, ratings)
 
     rating_stats = ratings.groupby("movieId")["rating"].agg(
         average_rating="mean", rating_count="count"
@@ -146,6 +164,11 @@ def main(ratings_data=None, artifact_dir=ARTIFACT_DIR):
         "idx_to_movie": idx_to_movie,
         "popularity": popularity,
         "mean_rating": float(ratings["rating"].mean()),
+        "tag_applications_used": int(len(tags)),
+        "tag_timestamp_cutoff": (
+            int(pd.to_numeric(ratings["timestamp"], errors="coerce").max())
+            if "timestamp" in ratings.columns else None
+        ),
         "dataset": "MovieLens latest-small",
     }
     target = artifact_dir / "movie_recommender.joblib"
@@ -155,6 +178,7 @@ def main(ratings_data=None, artifact_dir=ARTIFACT_DIR):
         "dataset": "MovieLens latest-small",
         "ratings": int(len(ratings)),
         "tag_applications": int(len(tags)),
+        "tag_applications_available": int(tag_applications_available),
         "movies": int(len(movies)),
         "users": int(len(user_ids)),
         "average_rating": round(float(ratings["rating"].mean()), 4),
