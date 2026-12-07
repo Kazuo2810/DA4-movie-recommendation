@@ -1,8 +1,8 @@
 """Temporal top-N evaluation for the DA4 MovieLens recommender.
 
-Each eligible user contributes all relevant (rating >= 4) interactions in their
-latest 20% time window. All interactions in that window are excluded from
-training, preventing future-rating leakage into the model.
+A global chronological cutoff holds out the latest fraction of interactions.
+All interactions at or after the cutoff are excluded from training, preventing
+future-rating leakage across users.
 """
 from __future__ import annotations
 
@@ -22,7 +22,7 @@ from training.train import ARTIFACT_DIR, DATA_DIR, download_dataset, main
 
 def temporal_holdout(ratings: pd.DataFrame, min_train_relevant: int = 3,
                      holdout_fraction: float = 0.2):
-    """Return per-user chronological train rows and every row in each holdout window."""
+    """Return globally chronological train rows and all eligible holdout rows."""
     if not 0 < holdout_fraction < 1:
         raise ValueError("holdout_fraction must be between 0 and 1.")
     required = {"userId", "movieId", "rating", "timestamp"}
@@ -30,14 +30,22 @@ def temporal_holdout(ratings: pd.DataFrame, min_train_relevant: int = 3,
     if missing:
         raise ValueError(f"ratings data missing columns: {sorted(missing)}")
 
+    ordered = ratings.sort_values(["timestamp", "userId", "movieId"], kind="stable")
+    if len(ordered) < 2:
+        raise ValueError("At least two ratings are required for temporal evaluation.")
+    split_at = max(1, min(len(ordered) - 1, int(len(ordered) * (1 - holdout_fraction))))
+    cutoff_timestamp = ordered.iloc[split_at]["timestamp"]
+
+    # A single global timestamp cutoff prevents interactions from other users
+    # that happen after a test event from leaking into the training matrix.
+    train_pool = ordered.loc[ordered["timestamp"] < cutoff_timestamp]
+    test_pool = ordered.loc[ordered["timestamp"] >= cutoff_timestamp]
     train_parts, test_parts = [], []
-    ordered = ratings.sort_values(["timestamp", "movieId"], kind="stable")
-    for _, group in ordered.groupby("userId", sort=False):
-        if len(group) < 5:
+    train_by_user = {user_id: group for user_id, group in train_pool.groupby("userId", sort=False)}
+    for user_id, test_group in test_pool.groupby("userId", sort=False):
+        train_group = train_by_user.get(user_id)
+        if train_group is None:
             continue
-        split_at = max(1, min(len(group) - 1, int(len(group) * (1 - holdout_fraction))))
-        train_group = group.iloc[:split_at]
-        test_group = group.iloc[split_at:]
         train_relevant = train_group[train_group["rating"] >= 4]
         test_relevant = test_group[test_group["rating"] >= 4]
         if len(train_relevant) < min_train_relevant or test_relevant.empty:
@@ -48,7 +56,7 @@ def temporal_holdout(ratings: pd.DataFrame, min_train_relevant: int = 3,
         test_parts.append(test_group)
 
     if not train_parts:
-        raise ValueError("No users meet the temporal evaluation requirements.")
+        raise ValueError("No users meet the global temporal evaluation requirements.")
     return pd.concat(train_parts), pd.concat(test_parts)
 
 
@@ -203,7 +211,7 @@ def evaluate(k: int = 10, holdout_fraction: float = 0.2):
 
     report = {
         "dataset": "MovieLens latest-small",
-        "evaluation": "Per-user chronological holdout. All interactions in each eligible user's latest holdout window are excluded from training; ratings >= 4.0 in that window are relevant targets. Validation is selected from the development period. Previously rated training films are excluded from recommendations.",
+        "evaluation": "Global chronological holdout. All ratings at or after the timestamp cutoff are excluded from training; ratings >= 4.0 in the holdout window are relevant targets. Validation is selected from the development period. Previously rated training films are excluded from recommendations.",
         "test_holdout_fraction": holdout_fraction,
         "relevance_threshold": "rating >= 4.0",
         "tag_policy": "Only tags timestamped at or before the maximum timestamp in the current training ratings are used to build content features.",
