@@ -2,80 +2,106 @@
 
 ## 1. Mục tiêu
 
-Xây dựng hệ thống gợi ý phim sử dụng dữ liệu MovieLens latest-small. Hệ thống cung cấp gợi ý theo hồ sơ người dùng MovieLens, theo phim đang xem và theo danh sách phim yêu thích của tài khoản đăng nhập.
+Xây dựng hệ thống gợi ý phim CineMatch sử dụng dữ liệu MovieLens latest-small. Hệ thống hỗ trợ gợi ý theo hồ sơ người dùng MovieLens, theo một phim đầu vào và theo danh sách phim yêu thích. Dự án triển khai và đối chiếu các phương pháp lọc cộng tác, lọc theo nội dung, phương pháp kết hợp và baseline phổ biến.
 
 ## 2. Dữ liệu
 
-Nguồn dữ liệu: GroupLens Research – MovieLens latest-small. Các tệp đầu vào gồm ratings.csv, movies.csv và tags.csv. Thang điểm đánh giá từ 0.5 đến 5.0.
+Nguồn dữ liệu: GroupLens Research – MovieLens latest-small. Các tệp sử dụng gồm ratings.csv, movies.csv và tags.csv. Thang điểm đánh giá từ 0.5 đến 5.0.
 
-Lần đánh giá tự động ngày 03-12-2026 ghi nhận:
-- Tập huấn luyện sau temporal split: 79.415 lượt đánh giá.
-- Người dùng đủ điều kiện đánh giá: 589.
-- Số tương tác kiểm tra phù hợp: 9.503.
-- Kích thước catalog: 9.742 phim.
-- Ngưỡng relevance: rating >= 4.0.
+- ratings.csv: lịch sử chấm điểm của người dùng MovieLens.
+- movies.csv: mã phim, tên phim và thể loại.
+- tags.csv: nhãn nội dung do người dùng gắn cho phim, có timestamp.
 
-## 3. Phương pháp
+MovieLens userId chỉ dùng cho hồ sơ mẫu và dữ liệu huấn luyện. Tài khoản đăng nhập CineMatch được quản lý riêng qua Shared Auth.
+
+## 3. Các phương pháp gợi ý
 
 ### 3.1 Item-based Collaborative Filtering
 
-Mỗi phim được biểu diễn bằng vector tương tác đánh giá của người dùng. Độ tương đồng cosine giữa các vector phim được sử dụng để tìm các phim có mẫu tương tác tương tự.
+Mỗi phim được biểu diễn bằng vector điểm đánh giá của người dùng. Hệ thống tính cosine similarity giữa các vector phim, sau đó tổng hợp tín hiệu từ những phim người dùng đã thích để xếp hạng phim chưa xem. Phương pháp khai thác hành vi cộng đồng, không cần mô tả nội dung phim.
 
-### 3.2 Content-Based Filtering
+### 3.2 Adjusted Cosine Similarity
 
-Thông tin thể loại và tags được ghép thành văn bản mô tả. TF-IDF với unigram và bigram tạo vector đặc trưng; cosine similarity được sử dụng để tìm phim tương đồng nội dung.
+Adjusted Cosine điều chỉnh điểm đánh giá theo trung bình rating của từng người dùng trước khi tính độ tương đồng giữa phim. Cách làm này giảm ảnh hưởng của việc một số người thường chấm điểm cao hoặc thấp hơn mặt bằng chung. Trong triển khai, các cặp phim cần có tối thiểu ba người đánh giá chung và điểm tương đồng được giảm trọng số khi số người đánh giá chung còn ít.
 
-### 3.3 Hybrid Recommendation
+### 3.3 Content-Based Filtering
 
-Đối với gợi ý theo người dùng, điểm kết hợp hiện tại là 65% Collaborative Filtering, 25% Content-Based và 10% Popularity. Đối với gợi ý từ danh sách yêu thích, điểm kết hợp là 55% Collaborative Filtering và 45% Content-Based. Các điểm thành phần được chuẩn hóa trước khi kết hợp.
+Thông tin thể loại và tags được ghép thành văn bản đặc trưng. TF-IDF với unigram và bigram biểu diễn nội dung; cosine similarity đo mức tương đồng giữa các phim. Khi người dùng chọn nhiều phim yêu thích, hệ thống tổng hợp vector nội dung của các phim đó để tạo hồ sơ sở thích.
 
-## 4. Thiết kế đánh giá
+### 3.4 Popularity Baseline
 
-Đánh giá sử dụng temporal holdout theo từng người dùng: sắp xếp tương tác theo timestamp, giữ lại 20% tương tác mới nhất làm tập kiểm tra và chỉ sử dụng phần trước đó để huấn luyện. Tương tác có rating từ 4.0 trở lên được xem là phù hợp. Người dùng phải có tối thiểu ba tương tác phù hợp trong tập huấn luyện và ít nhất một tương tác phù hợp trong tập kiểm tra.
+Popularity là baseline không cá nhân hóa. Phim được xếp theo số lượt đánh giá, điểm trung bình và mã phim để phá hòa. Phương pháp này giúp kiểm tra liệu mô hình cá nhân hóa có tốt hơn một danh sách phim phổ biến đơn giản hay không.
 
-So sánh bốn phương pháp: Hybrid, Collaborative Filtering, Content-Based và Popularity baseline. Chỉ số gồm Precision@10, Recall@10, NDCG@10, MAP@10, Hit Rate@10 và Catalog Coverage.
+### 3.5 Hybrid Recommendation
 
-### 4.1 Kết quả thực nghiệm
+DA4 có hai luồng Hybrid phục vụ hai kiểu đầu vào:
 
-Kết quả được tạo tự động bởi GitHub Actions trong lần chạy 47182296661 và lưu tại reports/evaluation_latest_small.json.
+- Gợi ý theo hồ sơ MovieLens: 65% Collaborative Filtering, 25% Content-Based và 10% Popularity.
+- Gợi ý từ phim yêu thích: mặc định 55% Collaborative Filtering và 45% Content-Based.
+
+Các điểm thành phần được chuẩn hóa trước khi kết hợp.
+
+### 3.6 Hybrid tinh chỉnh
+
+Hệ thống thử các trọng số Collaborative Filtering 0.35, 0.55, 0.70 và 0.85 trên tập validation. Cấu hình có NDCG@10 cao nhất trên validation được chọn. Trọng số đã chọn được lưu vào model artifact để Model API sử dụng cùng cấu hình với kết quả đánh giá. Tập test không tham gia chọn trọng số.
+
+## 4. Thiết kế thực nghiệm
+
+### 4.1 Chia dữ liệu theo thời gian
+
+Với từng người dùng, các tương tác được sắp xếp theo timestamp. 20% tương tác mới nhất được giữ lại làm cửa sổ holdout; toàn bộ tương tác trong cửa sổ này đều bị loại khỏi dữ liệu huấn luyện. Phim có rating từ 4.0 trở lên trong cửa sổ holdout được xem là mục tiêu phù hợp. Các rating dưới 4.0 vẫn được giữ làm kết quả không phù hợp, không bị loại khỏi cửa sổ kiểm tra.
+
+Người dùng cần có ít nhất ba tương tác phù hợp trong phần huấn luyện và ít nhất một tương tác phù hợp trong cửa sổ holdout. Tập validation được tạo từ phần development để chọn trọng số Hybrid. Sau khi lựa chọn xong, các phương pháp được so sánh trên tập test giữ riêng.
+
+### 4.2 Kiểm soát thời gian của tags
+
+Tags là dữ liệu có timestamp và có thể được tạo sau các lượt đánh giá. Vì vậy, mỗi lần huấn luyện chỉ sử dụng tags có timestamp không muộn hơn timestamp lớn nhất của tập rating huấn luyện tương ứng. Quy tắc này được áp dụng riêng cho train, validation và test pipeline nhằm tránh sử dụng tag tương lai khi đánh giá quá khứ.
+
+### 4.3 Chỉ số đánh giá
+
+- Precision@10: tỷ lệ phim phù hợp trong danh sách 10 phim đề xuất.
+- Recall@10: tỷ lệ phim phù hợp trong cửa sổ kiểm tra được tìm thấy ở Top 10.
+- NDCG@10: đo chất lượng xếp hạng, ưu tiên phim phù hợp xuất hiện ở vị trí cao.
+- MAP@10: trung bình độ chính xác tại các vị trí có phim phù hợp.
+- Hit Rate@10: tỷ lệ người dùng có ít nhất một phim phù hợp trong Top 10.
+- Catalog Coverage: tỷ lệ phim trong toàn bộ danh mục được xuất hiện trong các danh sách đề xuất.
+
+Các chỉ số được tính theo từng người dùng rồi lấy trung bình. Catalog Coverage được tính trên tập hợp phim được đề xuất bởi toàn bộ người dùng đánh giá.
+
+### 4.4 Kết quả thực nghiệm
+
+Kết quả số liệu được tạo tự động trong reports/evaluation_latest_small.json bởi GitHub Actions. Bảng kết quả cuối cùng sẽ được đồng bộ sau khi workflow chạy hoàn tất trên mã nguồn đã sửa; không sử dụng lại các con số của lần đánh giá trước khi lọc tags theo timestamp.
 
 | Phương pháp | Precision@10 | Recall@10 | NDCG@10 | MAP@10 | Hit Rate@10 | Catalog Coverage |
 |---|---:|---:|---:|---:|---:|---:|
-| Hybrid | 0.033956 | 0.045188 | 0.045369 | 0.019017 | 0.249576 | 0.224184 |
-| Collaborative | **0.037182** | **0.049537** | **0.047680** | **0.019773** | **0.273345** | 0.184048 |
-| Content-Based | 0.004924 | 0.004936 | 0.007358 | 0.003152 | 0.045840 | 0.183330 |
-| Popularity | 0.031579 | 0.033811 | 0.042522 | 0.018886 | 0.227504 | 0.001540 |
+| Hybrid mặc định | Đang cập nhật | Đang cập nhật | Đang cập nhật | Đang cập nhật | Đang cập nhật | Đang cập nhật |
+| Hybrid tinh chỉnh | Đang cập nhật | Đang cập nhật | Đang cập nhật | Đang cập nhật | Đang cập nhật | Đang cập nhật |
+| Collaborative Filtering | Đang cập nhật | Đang cập nhật | Đang cập nhật | Đang cập nhật | Đang cập nhật | Đang cập nhật |
+| Adjusted Cosine | Đang cập nhật | Đang cập nhật | Đang cập nhật | Đang cập nhật | Đang cập nhật | Đang cập nhật |
+| Content-Based | Đang cập nhật | Đang cập nhật | Đang cập nhật | Đang cập nhật | Đang cập nhật | Đang cập nhật |
+| Popularity | Đang cập nhật | Đang cập nhật | Đang cập nhật | Đang cập nhật | Đang cập nhật | Đang cập nhật |
 
-### 4.2 Nhận xét
+Không kết luận phương pháp tốt nhất chỉ dựa trên một chỉ số. Cần xem đồng thời chất lượng xếp hạng, khả năng tìm thấy phim phù hợp và độ phủ danh mục. Kết quả của lần chạy mới là căn cứ để đưa ra nhận xét cuối cùng.
 
-- Collaborative Filtering đạt kết quả cao nhất ở Precision@10, Recall@10, NDCG@10, MAP@10 và Hit Rate@10 trong lần đánh giá này.
-- Hybrid có Catalog Coverage cao nhất (0.224184), cho thấy danh sách đề xuất đa dạng hơn Collaborative Filtering trong phép đo này; tuy nhiên các chỉ số xếp hạng liên quan mức độ phù hợp chưa vượt Collaborative Filtering.
-- Content-Based độc lập có kết quả thấp trong cấu hình dữ liệu và ngưỡng relevance hiện tại. Cần xem xét độ thưa của tags, cách tạo hồ sơ nội dung và trọng số kết hợp.
-- Popularity baseline có độ phủ catalog rất thấp, phản ánh xu hướng tập trung vào nhóm phim phổ biến.
+## 5. So sánh trực quan trên website
 
-Do đó, chưa thể kết luận Hybrid là mô hình có độ chính xác cao nhất. Hướng cải thiện tiếp theo là chọn trọng số trên tập validation riêng, sau đó đánh giá một lần trên tập test giữ kín.
+Chức năng So sánh thuật toán sử dụng cùng một phim đầu vào để tạo sáu danh sách Top 10: Collaborative Filtering, Content-Based, Adjusted Cosine, Popularity, Hybrid mặc định và Hybrid tinh chỉnh. Giao diện đánh dấu các phim xuất hiện ở nhiều danh sách để người dùng quan sát mức độ trùng lặp.
 
-## 5. Kiến trúc triển khai
+Đây là phép so sánh danh sách gợi ý cho một phim cụ thể; nó không thay thế đánh giá ngoại tuyến trên nhiều người dùng và tập test.
 
-- Web Application: giao diện, OAuth Authorization Code + PKCE, phiên đăng nhập, yêu thích và lịch sử.
-- Model API: nạp artifact đã huấn luyện và cung cấp API suy luận độc lập.
-- Shared Auth: xác thực và quản lý phiên tập trung.
-- PostgreSQL DA4: ánh xạ subject của IdP sang định danh nội bộ, lưu movie_favorites và movie_activity.
-- GitHub Actions: kiểm thử mã nguồn, huấn luyện, đánh giá và phát hành artifact có checksum.
-- Render: triển khai Web Application và Model API thành hai dịch vụ.
+## 6. Kiến trúc triển khai
 
-## 6. Cá nhân hóa và quyền riêng tư
-
-Tài khoản được xác định bằng cặp issuer và subject từ Shared Auth. Dữ liệu yêu thích và lịch sử được truy vấn theo định danh DA4 nội bộ, không dùng userId MovieLens làm khóa tài khoản. Model API chỉ nhận mã phim, không nhận access token hay thông tin nhận dạng tài khoản.
-
-Khách chưa đăng nhập chỉ lưu dữ liệu cục bộ trên trình duyệt. Người dùng đăng nhập có thể lưu tối đa năm phim yêu thích; lịch sử tài khoản giữ tối đa 100 hoạt động gần nhất.
+- Web Application: giao diện CineMatch, điều phối yêu cầu, quản lý phiên đăng nhập, yêu thích, phản hồi và lịch sử.
+- Model API: nạp model artifact và cung cấp các endpoint tìm kiếm, danh mục, gợi ý và so sánh thuật toán.
+- Shared Auth: xác thực tập trung qua OAuth Authorization Code + PKCE.
+- PostgreSQL DA4: lưu dữ liệu tài khoản, phim yêu thích, phản hồi, bộ sưu tập và lịch sử.
+- GitHub Actions: kiểm thử, huấn luyện, đánh giá, tạo checksum và phát hành artifact có phiên bản.
+- Render: triển khai Web Application và Model API độc lập.
 
 ## 7. Giới hạn
 
-MovieLens latest-small là dữ liệu tĩnh, không phản ánh đầy đủ thay đổi sở thích theo thời gian thực. Người dùng mới hoặc tài khoản chưa có phim yêu thích có thể nhận gợi ý phổ biến thay vì gợi ý cá nhân hóa. Điểm số recommendation_score là điểm xếp hạng nội bộ sau chuẩn hóa, không phải xác suất người dùng sẽ thích phim.
-
-Kết quả hiện tại cho thấy Collaborative Filtering tốt hơn Hybrid ở các chỉ số xếp hạng. Cần hiệu chỉnh trọng số bằng validation độc lập trước khi khẳng định Hybrid tối ưu.
+MovieLens latest-small là bộ dữ liệu tĩnh, không phản ánh đầy đủ thay đổi sở thích theo thời gian thực. Người dùng mới hoặc hồ sơ chưa có phim yêu thích có thể nhận gợi ý phổ biến thay vì gợi ý cá nhân hóa. Tags do người dùng tạo có độ thưa và chất lượng không đồng đều. Điểm recommendation_score là điểm xếp hạng nội bộ sau chuẩn hóa, không phải xác suất người dùng sẽ thích phim.
 
 ## 8. Kết luận
 
-DA4 đã có pipeline huấn luyện, đánh giá temporal, so sánh baseline và phát hành artifact có checksum. Kết quả định lượng hiện tại cho thấy Collaborative Filtering là baseline mạnh nhất về độ phù hợp top-N; Hybrid mang lại độ phủ catalog tốt hơn nhưng cần hiệu chỉnh để cải thiện chất lượng xếp hạng.
+DA4 triển khai nhiều phương pháp gợi ý để đối chiếu trên cùng một bài toán Top-N. Quy trình đánh giá sử dụng chia dữ liệu theo thời gian, validation riêng để chọn trọng số Hybrid, test giữ độc lập và lọc tags theo timestamp. Kết luận về phương pháp tốt nhất chỉ được đưa ra sau khi workflow đánh giá mới hoàn tất và bảng kết quả được đồng bộ với JSON được phát hành.
