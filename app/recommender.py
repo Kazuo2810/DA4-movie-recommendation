@@ -152,7 +152,7 @@ class MovieRecommender:
                                  diversity=None, explain=False):
         if method == "hybrid_tuned":
             method = "hybrid"
-            collaborative_weight = TUNED_COLLABORATIVE_WEIGHT
+            collaborative_weight = self.tuned_collaborative_weight
         seed_ids = [mid for mid in dict.fromkeys(movie_ids) if mid in self.movie_to_idx]
         if method == "adjusted" and self.adjusted_similarity is None:
             raise ValueError("Phiên bản mô hình hiện tại chưa có Adjusted Cosine.")
@@ -160,7 +160,10 @@ class MovieRecommender:
         if not seeds:
             if method == "adjusted":
                 return []
-            scores = self._normalize(self.popularity)
+            scores = self._popularity_rank_scores()
+            collaborative = content = np.zeros_like(scores)
+        elif method == "popularity":
+            scores = self._popularity_rank_scores()
             collaborative = content = np.zeros_like(scores)
         else:
             factors = np.asarray([(weights or {}).get(mid, 3) for mid in seed_ids], dtype=float)
@@ -197,15 +200,18 @@ class MovieRecommender:
             movie["recommendation_score"] = round(float(scores[index]), 4)
             reasons = []
             if collaborative[index] > 0 and method != "content":
-                reasons.append("Có mẫu đánh giá tương tự phim bạn chọn")
+                reasons.append(
+                    "Có tương đồng Adjusted Cosine sau khi điều chỉnh điểm người dùng"
+                    if method == "adjusted" else "Có mẫu đánh giá tương tự phim bạn chọn"
+                )
             if content[index] > 0 and method in {"content", "hybrid"}:
                 reasons.append("Có thể loại hoặc thẻ nội dung liên quan")
-            if not seeds:
-                reasons.append("Phim phổ biến trong MovieLens")
+            if not seeds or method == "popularity":
+                reasons.append("Xếp theo mức độ phổ biến trong MovieLens")
             if fallback:
                 reasons.append("Xếp theo điểm đánh giá có tính đến số lượt chấm")
             movie["reasons"] = reasons
-            if explain and seeds and not fallback:
+            if explain and seeds and not fallback and method != "popularity":
                 movie["explanation"] = self._explain(
                     index, seeds, factors, matrix, method, collaborative_weight
                 )
@@ -254,6 +260,17 @@ class MovieRecommender:
         if movie_id not in self.movie_to_idx:
             raise KeyError(f"Không tìm thấy movieId={movie_id}.")
         return self.recommend_from_favorites([movie_id], limit, explain=True)
+
+    def _popularity_rank_scores(self):
+        """Rank movies with the same count/rating tie-breaks as the offline baseline."""
+        ranked = self.movies.sort_values(
+            ["rating_count", "average_rating", "movieId"],
+            ascending=[False, False, True], kind="stable",
+        ).index.to_numpy()
+        scores = np.zeros(len(self.movies), dtype=float)
+        if len(ranked):
+            scores[ranked] = np.linspace(1.0, 0.0, num=len(ranked), endpoint=False)
+        return scores
 
     @staticmethod
     def _normalize(values):
