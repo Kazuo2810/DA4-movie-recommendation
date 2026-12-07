@@ -26,10 +26,13 @@ Thang điểm đánh giá: 0.5–5.0.
 
 ## 3. Thuật toán
 
-- Item-based Collaborative Filtering: cosine similarity giữa vector tương tác user-rating của các phim.
-- Content-Based: TF-IDF trên genres và tags, dùng cosine similarity.
-- Hybrid theo user: 65% CF + 25% Content + 10% Popularity.
-- Hybrid theo phim yêu thích: 55% CF + 45% Content.
+- **Item-based Collaborative Filtering:** cosine similarity giữa vector đánh giá của các phim.
+- **Adjusted Cosine Similarity:** trừ trung bình rating theo từng người dùng trước khi tính tương đồng phim; chỉ giữ các cặp có đủ số người đánh giá chung.
+- **Content-Based Filtering:** TF-IDF unigram/bigram trên genres và tags, dùng cosine similarity.
+- **Popularity baseline:** xếp theo số lượt đánh giá, điểm trung bình và movieId để phá hòa.
+- **Hybrid theo user MovieLens:** 65% CF + 25% Content + 10% Popularity.
+- **Hybrid theo phim yêu thích:** mặc định 55% CF + 45% Content.
+- **Hybrid tinh chỉnh:** dò trọng số CF trong tập validation; trọng số được lưu trong artifact phát hành, không lấy từ kết quả test.
 
 Các điểm thành phần được chuẩn hóa trước khi kết hợp. `recommendation_score` là điểm xếp hạng nội bộ, không phải xác suất.
 
@@ -45,9 +48,11 @@ python -m training.train
 python -m training.evaluate
 ```
 
-Bộ đánh giá dùng temporal holdout theo người dùng: 20% tương tác mới nhất được giữ lại làm test; toàn bộ tương tác trong giai đoạn test bị loại khỏi dữ liệu train. Rating >= 4.0 là tương tác phù hợp. Người dùng phải có ít nhất ba tương tác phù hợp ở train và ít nhất một tương tác phù hợp ở test.
+Bộ đánh giá dùng temporal holdout theo từng người dùng: 20% tương tác mới nhất của mỗi người được giữ lại. Toàn bộ tương tác trong cửa sổ holdout (kể cả rating dưới 4.0) đều bị loại khỏi train; chỉ rating >= 4.0 được tính là mục tiêu phù hợp. Người dùng cần ít nhất ba rating phù hợp trong train và ít nhất một rating phù hợp trong holdout.
 
-So sánh Hybrid, Collaborative, Content và Popularity baseline bằng Precision@10, Recall@10, NDCG@10, MAP@10, Hit Rate@10 và Catalog Coverage. Kết quả được ghi vào `reports/evaluation_latest_small.json`; chỉ điền số liệu báo cáo sau khi workflow chạy thành công.
+Tags cũng được lọc theo thời gian: chỉ tag có timestamp không muộn hơn timestamp lớn nhất của tập rating huấn luyện mới được dùng để tạo đặc trưng nội dung. Cách này tránh đưa tag tương lai vào lần đánh giá quá khứ.
+
+Báo cáo so sánh Hybrid mặc định, Hybrid tinh chỉnh, Collaborative, Content-Based, Adjusted Cosine và Popularity bằng Precision@10, Recall@10, NDCG@10, MAP@10, Hit Rate@10 và Catalog Coverage. Trọng số Hybrid được chọn trên validation; test chỉ dùng một lần để báo cáo kết quả. Kết quả được ghi vào `reports/evaluation_latest_small.json`.
 
 ## 5. Cấu trúc triển khai
 
@@ -140,11 +145,11 @@ Ba tính năng dùng các endpoint cá nhân hóa và danh mục sẵn có của
 ## So sánh mô hình và bộ sưu tập
 
 - **So sánh thuật toán** dùng cùng một phim để đối chiếu Top 10 của Collaborative,
-  Content-Based, Hybrid mặc định và Hybrid tinh chỉnh. Phim trùng giữa các danh
-  sách được đánh dấu. Mục giải thích hiển thị phim tham chiếu, thể loại chung và
-  số người trong MovieLens chấm cả hai phim.
-- **Gợi ý cho tôi** có Hybrid tinh chỉnh (85% Collaborative, 15% Content) theo
-  trọng số đã chọn trên tập validation. Hybrid mặc định vẫn được chọn ban đầu.
+  Content-Based, Adjusted Cosine, Popularity, Hybrid mặc định và Hybrid tinh chỉnh.
+  Phim trùng giữa các danh sách được đánh dấu. Mục giải thích hiển thị phim tham
+  chiếu, thể loại chung và số người trong MovieLens chấm cả hai phim.
+- **Gợi ý cho tôi** có Hybrid tinh chỉnh dùng trọng số Collaborative được
+  chọn trên validation và lưu cùng artifact. Hybrid mặc định vẫn được chọn ban đầu.
   Mục **Khám phá thêm** có ba mức đa dạng. Mục **Chọn gu** giúp lưu từ 1 đến 5
   phim quen thuộc rồi chạy gợi ý.
 - **Phim muốn xem** và bộ sưu tập có tên lưu theo tài khoản DA4, tối đa tổng
