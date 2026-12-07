@@ -58,3 +58,13 @@ def test_tags_without_timestamps_are_excluded_from_temporal_training():
     ratings = pd.DataFrame({"timestamp": [100, 200]})
     tags = pd.DataFrame({"movieId": [1], "tag": ["untimestamped"]})
     assert filter_tags_to_training_window(tags, ratings).empty
+
+def test_evaluation_can_apply_earlier_tag_cutoff_than_training_max():
+    ratings = pd.DataFrame({"timestamp": [100, 300]})
+    tags = pd.DataFrame({
+        "movieId": [1, 2],
+        "tag": ["before_holdout", "after_holdout"],
+        "timestamp": [150, 250],
+    })
+    filtered = filter_tags_to_training_window(tags, ratings, cutoff_timestamp=175)
+    assert filtered["tag"].tolist() == ["before_holdout"]
