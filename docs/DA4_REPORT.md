@@ -49,9 +49,9 @@ Hệ thống thử các trọng số Collaborative Filtering 0.35, 0.55, 0.70 v�
 
 ### 4.1 Chia dữ liệu theo thời gian
 
-Với từng người dùng, các tương tác được sắp xếp theo timestamp. 20% tương tác mới nhất được giữ lại làm cửa sổ holdout; toàn bộ tương tác trong cửa sổ này đều bị loại khỏi dữ liệu huấn luyện. Phim có rating từ 4.0 trở lên trong cửa sổ holdout được xem là mục tiêu phù hợp. Các rating dưới 4.0 vẫn được giữ làm kết quả không phù hợp, không bị loại khỏi cửa sổ kiểm tra.
+Toàn bộ tương tác được sắp xếp theo timestamp và dùng một cutoff thời gian chung. 20% tương tác mới nhất được giữ lại làm cửa sổ holdout; tất cả tương tác tại hoặc sau cutoff đều bị loại khỏi train. Cách chia toàn cục này tránh trường hợp mô hình học từ tương tác của người dùng khác xảy ra sau thời điểm của một tương tác test.
 
-Người dùng cần có ít nhất ba tương tác phù hợp trong phần huấn luyện và ít nhất một tương tác phù hợp trong cửa sổ holdout. Tập validation được tạo từ phần development để chọn trọng số Hybrid. Sau khi lựa chọn xong, các phương pháp được so sánh trên tập test giữ riêng.
+Phim có rating từ 4.0 trở lên trong cửa sổ holdout được xem là mục tiêu phù hợp. Các rating dưới 4.0 vẫn được giữ làm kết quả không phù hợp. Chỉ đánh giá người dùng có ít nhất ba tương tác phù hợp trong train và ít nhất một tương tác phù hợp trong holdout. Tập validation được tạo từ phần development để chọn trọng số Hybrid; test được giữ riêng để báo cáo cuối cùng.
 
 ### 4.2 Kiểm soát thời gian của tags
 
