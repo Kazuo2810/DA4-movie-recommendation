@@ -112,9 +112,10 @@ def compare_movie(movie_id: int):
     model = get_model()
     if movie_id not in model.movie_to_idx:
         raise HTTPException(404, "Không tìm thấy phim.")
+    methods = ("collaborative", "content", "adjusted", "popularity", "hybrid", "hybrid_tuned")
     return {"items": [{"method": method, "movies": model.recommend_from_favorites(
         [movie_id], 10, method=method, explain=True
-    )} for method in ("collaborative", "content", "hybrid", "hybrid_tuned")]}
+    )} for method in methods]}
 
 
 @router.get("/api/recommend/user/{user_id}")
