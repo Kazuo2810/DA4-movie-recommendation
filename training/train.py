@@ -57,8 +57,12 @@ def zipfile_is_valid(payload: bytes) -> bool:
     return payload[:4] == b"PK\x03\x04" or payload[:4] == b"PK\x05\x06"
 
 
-def filter_tags_to_training_window(tags: pd.DataFrame, ratings: pd.DataFrame) -> pd.DataFrame:
-    """Exclude tags created after the latest rating available to this training run."""
+def filter_tags_to_training_window(
+    tags: pd.DataFrame,
+    ratings: pd.DataFrame,
+    cutoff_timestamp: int | float | None = None,
+) -> pd.DataFrame:
+    """Exclude tags created after the evaluation cutoff or latest training rating."""
     if "timestamp" not in ratings.columns:
         return tags.copy()
     if "timestamp" not in tags.columns:
@@ -66,11 +70,16 @@ def filter_tags_to_training_window(tags: pd.DataFrame, ratings: pd.DataFrame) ->
     rating_times = pd.to_numeric(ratings["timestamp"], errors="coerce").dropna()
     if rating_times.empty:
         return tags.iloc[0:0].copy()
+    cutoff = rating_times.max() if cutoff_timestamp is None else cutoff_timestamp
     tag_times = pd.to_numeric(tags["timestamp"], errors="coerce")
-    return tags.loc[tag_times.notna() & (tag_times <= rating_times.max())].copy()
+    return tags.loc[tag_times.notna() & (tag_times <= cutoff)].copy()
 
 
-def main(ratings_data=None, artifact_dir=ARTIFACT_DIR):
+def main(
+    ratings_data=None,
+    artifact_dir=ARTIFACT_DIR,
+    tags_cutoff_timestamp: int | float | None = None,
+):
     download_dataset()
     folder = DATA_DIR / "ml-latest-small"
     ratings = pd.read_csv(folder / "ratings.csv") if ratings_data is None else ratings_data
@@ -87,7 +96,7 @@ def main(ratings_data=None, artifact_dir=ARTIFACT_DIR):
 
     # Tags are timestamped user feedback, not timeless metadata. Restrict them
     # to information available by the end of this training period.
-    tags = filter_tags_to_training_window(tags, ratings)
+    tags = filter_tags_to_training_window(tags, ratings, tags_cutoff_timestamp)
 
     rating_stats = ratings.groupby("movieId")["rating"].agg(
         average_rating="mean", rating_count="count"
