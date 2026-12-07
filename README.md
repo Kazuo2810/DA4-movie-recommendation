@@ -106,16 +106,15 @@ Khách chưa đăng nhập lưu dữ liệu cục bộ trên trình duyệt. Ng�
 
 ## 9. Render
 
-Hai dịch vụ độc lập:
+Repository dùng branch `main`, root directory để trống. Blueprint `render.yaml` mô tả hai Web Services độc lập:
 
-- Web cài `requirements-web.txt`: `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
-- Model API cài `requirements-model.txt`: `python -m training.fetch_artifact && uvicorn app.model_api:app --host 0.0.0.0 --port $PORT`
+- Web `DA4-movie-recommendation`: build `pip install -r requirements-web.txt`; start `uvicorn app.main:app --host 0.0.0.0 --port $PORT`; health `/health`.
+- Model API `da4-movie-model-api`: build `pip install -r requirements-model.txt`; start `python -m training.fetch_artifact && uvicorn app.model_api:app --host 0.0.0.0 --port $PORT`; health `/health`.
+- Web cần `DA4_MODEL_API_URL`, `DA4_MODEL_API_TOKEN`, `DA4_DATABASE_URL` và OAuth variables theo `.env.example`.
+- Model API cần `MODEL_API_TOKEN`, `MODEL_ARTIFACT_URL` và `MODEL_ARTIFACT_SHA256`. Artifact URL phải là GitHub Release của repository DA4; checksum phải khớp đúng file release. Không đặt secret/checksum giả trong Git.
+- Build filters chỉ theo dõi các file thuộc từng thành phần và file requirements tương ứng.
 
-Web cần cấu hình `DA4_MODEL_API_URL`, `DA4_MODEL_API_TOKEN`, `DA4_DATABASE_URL`, cùng các biến OAuth trong `.env.example`. Model API cần `MODEL_API_TOKEN`, `MODEL_ARTIFACT_URL`, `MODEL_ARTIFACT_SHA256` và tùy chọn `MODEL_ARTIFACT_PATH`, `MODEL_VERSION`.
-
-Model API `/health` báo phiên bản và checksum của artifact đã nạp khi khởi động. Web `/health` gọi Model API bằng service credential và kiểm tra ba bảng DA4 trong PostgreSQL. Trạng thái `degraded` cho biết một phụ thuộc chưa sẵn sàng.
-
-## 10. Giới hạn
+`render.yaml` là cấu hình Blueprint trong GitHub. Hai service hiện có được tạo trực tiếp trên Render; cập nhật YAML không tự thay đổi service trực tiếp nếu chưa liên kết/đồng bộ Blueprint. Trước khi áp dụng Blueprint cần kiểm tra plan để tránh tạo service trùng.\n\n## 10. Giới hạn
 
 MovieLens latest-small là dữ liệu tĩnh. Người dùng mới hoặc tài khoản chưa có phim yêu thích có thể nhận gợi ý phổ biến. Chất lượng đề xuất phụ thuộc độ thưa của ma trận đánh giá, số tags và lịch sử tương tác.
 
