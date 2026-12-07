@@ -66,7 +66,7 @@ Giao diện CineMatch được tổ chức thành các trang chức năng chính
 - **Phân tích mô hình:** so sánh sáu thuật toán trên cùng đầu vào và xem báo cáo đánh giá ngoại tuyến ở hai khu vực riêng.
 - **Giới thiệu:** mục tiêu, dữ liệu, thuật toán, kiến trúc và giới hạn của dự án.
 
-Việc gộp chỉ thay đổi điều hướng và cách trình bày. Các API, thuật toán, quyền truy cập và bảng dữ liệu hiện có vẫn được giữ nguyên.
+Việc gộp chỉ thay đổi điều hướng và cách trình bày. Các đường dẫn cũ như `#top`, `#rated`, `#random`, `#favorites`, `#taste`, `#history`, `#collections`, `#compare` và `#evaluation` vẫn được ánh xạ về trang chức năng tương ứng. Các API, thuật toán, quyền truy cập và bảng dữ liệu hiện có vẫn được giữ nguyên.
 
 ## 6. Cấu trúc triển khai
 
