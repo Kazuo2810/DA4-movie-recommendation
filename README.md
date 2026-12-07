@@ -48,7 +48,7 @@ python -m training.train
 python -m training.evaluate
 ```
 
-Bộ đánh giá dùng temporal holdout theo từng người dùng: 20% tương tác mới nhất của mỗi người được giữ lại. Toàn bộ tương tác trong cửa sổ holdout (kể cả rating dưới 4.0) đều bị loại khỏi train; chỉ rating >= 4.0 được tính là mục tiêu phù hợp. Người dùng cần ít nhất ba rating phù hợp trong train và ít nhất một rating phù hợp trong holdout.
+Bộ đánh giá dùng một global temporal holdout: sắp xếp toàn bộ tương tác theo timestamp và giữ lại 20% tương tác mới nhất làm cửa sổ test. Mọi tương tác tại hoặc sau cutoff đều bị loại khỏi train, tránh dùng dữ liệu tương lai của người dùng khác. Rating >= 4.0 là mục tiêu phù hợp; rating dưới 4.0 vẫn được giữ làm kết quả không phù hợp. Người dùng cần ít nhất ba rating phù hợp trong train và ít nhất một rating phù hợp trong holdout.
 
 Tags cũng được lọc theo thời gian: chỉ tag có timestamp không muộn hơn timestamp lớn nhất của tập rating huấn luyện mới được dùng để tạo đặc trưng nội dung. Cách này tránh đưa tag tương lai vào lần đánh giá quá khứ.
 
