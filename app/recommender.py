@@ -34,6 +34,9 @@ class MovieRecommender:
         self.idx_to_movie = data["idx_to_movie"]
         self.popularity = data["popularity"]
         self.mean_rating = data["mean_rating"]
+        self.tuned_collaborative_weight = float(
+            data.get("tuned_collaborative_weight", TUNED_COLLABORATIVE_WEIGHT)
+        )
 
     def catalog_options(self):
         genres = {genre for value in self.movies["genres"] for genre in value.split("|")}
