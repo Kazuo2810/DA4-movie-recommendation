@@ -12,16 +12,17 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import json
 
+import joblib
 import numpy as np
 import pandas as pd
 
 from app.recommender import MovieRecommender
-from training.train import DATA_DIR, download_dataset, main
+from training.train import ARTIFACT_DIR, DATA_DIR, download_dataset, main
 
 
 def temporal_holdout(ratings: pd.DataFrame, min_train_relevant: int = 3,
                      holdout_fraction: float = 0.2):
-    """Return a temporal train/test split, with a multi-positive test set per user."""
+    """Return per-user chronological train rows and every row in each holdout window."""
     if not 0 < holdout_fraction < 1:
         raise ValueError("holdout_fraction must be between 0 and 1.")
     required = {"userId", "movieId", "rating", "timestamp"}
@@ -42,7 +43,9 @@ def temporal_holdout(ratings: pd.DataFrame, min_train_relevant: int = 3,
         if len(train_relevant) < min_train_relevant or test_relevant.empty:
             continue
         train_parts.append(train_group)
-        test_parts.append(test_relevant)
+        # Keep both relevant and non-relevant held-out ratings. Non-relevant
+        # ratings remain valid negative outcomes in the ranking evaluation.
+        test_parts.append(test_group)
 
     if not train_parts:
         raise ValueError("No users meet the temporal evaluation requirements.")
@@ -159,8 +162,10 @@ def evaluate_rankings(model, train, targets, methods, k, seed_count=5):
 def evaluate(k: int = 10, holdout_fraction: float = 0.2):
     download_dataset()
     ratings = pd.read_csv(DATA_DIR / "ml-latest-small" / "ratings.csv")
-    development, test = temporal_holdout(ratings, holdout_fraction=holdout_fraction)
-    train, validation = temporal_holdout(development, holdout_fraction=0.2)
+    development, test_window = temporal_holdout(ratings, holdout_fraction=holdout_fraction)
+    test = test_window.loc[test_window["rating"] >= 4.0].copy()
+    train, validation_window = temporal_holdout(development, holdout_fraction=0.2)
+    validation = validation_window.loc[validation_window["rating"] >= 4.0].copy()
     weights = (0.55, 0.35, 0.70, 0.85)
     candidates = {str(weight): ("hybrid", weight) for weight in weights}
 
@@ -188,16 +193,27 @@ def evaluate(k: int = 10, holdout_fraction: float = 0.2):
         cold_start["up_to_5"] = results["hybrid"]
         sample = qualitative_sample(model, sample_size=10, k=k)
 
+    # Publish a production artifact trained on the complete dataset, but keep
+    # the tuned weight selected only from validation (never from test metrics).
+    main(ratings, ARTIFACT_DIR)
+    production_artifact = ARTIFACT_DIR / "movie_recommender.joblib"
+    artifact_data = joblib.load(production_artifact)
+    artifact_data["tuned_collaborative_weight"] = float(selected)
+    joblib.dump(artifact_data, production_artifact, compress=3)
+
     report = {
         "dataset": "MovieLens latest-small",
-        "evaluation": "Per-user temporal holdout. Latest fraction held out for test; latest 20% of development used for validation. Previously rated films excluded from each ranking.",
+        "evaluation": "Per-user chronological holdout. All interactions in each eligible user's latest holdout window are excluded from training; ratings >= 4.0 in that window are relevant targets. Validation is selected from the development period. Previously rated training films are excluded from recommendations.",
         "test_holdout_fraction": holdout_fraction,
         "relevance_threshold": "rating >= 4.0",
+        "tag_policy": "Only tags timestamped at or before the maximum timestamp in the current training ratings are used to build content features.",
         "k": k,
         "users_evaluated": int(test.userId.nunique()),
-        "test_interactions": int(len(test)),
+        "test_interactions": int(len(test_window)),
+        "test_relevant_interactions": int(len(test)),
         "catalog_size": len(model.movies),
         "training_interactions": int(len(development)),
+        "validation_interactions": int(len(validation_window)),
         "validation_users": int(validation.userId.nunique()),
         "selected_collaborative_weight": selected,
         "validation_metrics": validation_metrics,
