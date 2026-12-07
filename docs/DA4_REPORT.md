@@ -49,13 +49,13 @@ Hệ thống thử các trọng số Collaborative Filtering 0.35, 0.55, 0.70 v�
 
 ### 4.1 Chia dữ liệu theo thời gian
 
-Toàn bộ tương tác được sắp xếp theo timestamp và dùng một cutoff thời gian chung. 20% tương tác mới nhất được giữ lại làm cửa sổ holdout; tất cả tương tác tại hoặc sau cutoff đều bị loại khỏi train. Cách chia toàn cục này tránh trường hợp mô hình học từ tương tác của người dùng khác xảy ra sau thời điểm của một tương tác test.
+Với từng người dùng, các tương tác được sắp xếp theo timestamp. 20% tương tác mới nhất được giữ lại làm cửa sổ holdout; toàn bộ tương tác trong cửa sổ này, kể cả rating dưới 4.0, đều bị loại khỏi train. Rating từ 4.0 trở lên được xem là mục tiêu phù hợp; rating dưới 4.0 được giữ làm kết quả không phù hợp.
 
-Phim có rating từ 4.0 trở lên trong cửa sổ holdout được xem là mục tiêu phù hợp. Các rating dưới 4.0 vẫn được giữ làm kết quả không phù hợp. Chỉ đánh giá người dùng có ít nhất ba tương tác phù hợp trong train và ít nhất một tương tác phù hợp trong holdout. Tập validation được tạo từ phần development để chọn trọng số Hybrid; test được giữ riêng để báo cáo cuối cùng.
+Người dùng cần có ít nhất ba tương tác phù hợp trong phần huấn luyện và ít nhất một tương tác phù hợp trong cửa sổ holdout. Tập validation được tạo từ phần development để chọn trọng số Hybrid; test được giữ riêng để báo cáo cuối cùng. Đây là đánh giá theo lịch sử riêng từng người dùng, không phải mô phỏng một mốc thời gian triển khai chung cho toàn bộ cộng đồng.
 
 ### 4.2 Kiểm soát thời gian của tags
 
-Tags là dữ liệu có timestamp và có thể được tạo sau các lượt đánh giá. Vì vậy, mỗi lần huấn luyện chỉ sử dụng tags có timestamp không muộn hơn timestamp lớn nhất của tập rating huấn luyện tương ứng. Quy tắc này được áp dụng riêng cho train, validation và test pipeline nhằm tránh sử dụng tag tương lai khi đánh giá quá khứ.
+Tags là dữ liệu có timestamp và có thể được tạo sau các lượt đánh giá. Với mô hình dùng để chấm validation/test, chỉ sử dụng tags có timestamp không muộn hơn timestamp sớm nhất trong cửa sổ holdout tương ứng. Đây là cutoff bảo thủ nhằm tránh đưa tag tương lai vào lần đánh giá quá khứ. Model artifact sản xuất sau đánh giá được huấn luyện lại trên toàn bộ ratings và dùng tags có sẵn đến timestamp rating mới nhất.
 
 ### 4.3 Chỉ số đánh giá
 
