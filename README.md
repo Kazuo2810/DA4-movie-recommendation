@@ -54,7 +54,21 @@ Tags cũng được lọc theo thời gian: mô hình validation/test chỉ dùn
 
 Báo cáo so sánh Hybrid mặc định, Hybrid tinh chỉnh, Collaborative, Content-Based, Adjusted Cosine và Popularity bằng Precision@10, Recall@10, NDCG@10, MAP@10, Hit Rate@10 và Catalog Coverage. Trọng số Hybrid được chọn trên validation; test chỉ dùng một lần để báo cáo kết quả. Kết quả được ghi vào `reports/evaluation_latest_small.json`.
 
-## 5. Cấu trúc triển khai
+## 5. Tổ chức giao diện
+
+Giao diện CineMatch được tổ chức thành các trang chức năng chính để hạn chế điều hướng trùng lặp:
+
+- **Trang chủ:** tổng quan, thống kê và phim phổ biến.
+- **Khám phá phim:** tìm kiếm, lọc theo thể loại/thập niên, Top 10, phim được đánh giá cao và chọn ngẫu nhiên.
+- **Gợi ý cá nhân:** danh sách yêu thích, lựa chọn thể loại/phim quen thuộc, gợi ý cá nhân và khám phá theo mức đa dạng.
+- **Gợi ý nhóm:** tổng hợp sở thích của 2–5 thành viên.
+- **Thư viện của tôi:** phim muốn xem, bộ sưu tập và lịch sử hoạt động; các loại dữ liệu vẫn được lưu riêng.
+- **Phân tích mô hình:** so sánh sáu thuật toán trên cùng đầu vào và xem báo cáo đánh giá ngoại tuyến ở hai khu vực riêng.
+- **Giới thiệu:** mục tiêu, dữ liệu, thuật toán, kiến trúc và giới hạn của dự án.
+
+Việc gộp chỉ thay đổi điều hướng và cách trình bày. Các API, thuật toán, quyền truy cập và bảng dữ liệu hiện có vẫn được giữ nguyên.
+
+## 6. Cấu trúc triển khai
 
 - `app/main.py`: Web Application, điều phối API, health check, yêu thích.
 - `app/model_api.py`: Model API độc lập, chỉ nhận mã phim.
@@ -69,7 +83,7 @@ Báo cáo so sánh Hybrid mặc định, Hybrid tinh chỉnh, Collaborative, Con
 - `docs/DA4_REQUIREMENTS.md`: đối chiếu yêu cầu, minh chứng và kiểm chứng triển khai.
 - `docs/DA4_ARCHITECTURE.md`: sơ đồ kiến trúc và luồng dữ liệu.
 
-## 6. API
+## 7. API
 
 | Endpoint | Chức năng |
 |---|---|
@@ -84,13 +98,13 @@ Báo cáo so sánh Hybrid mặc định, Hybrid tinh chỉnh, Collaborative, Con
 | `GET/PUT/DELETE /api/favorites` | Danh sách phim yêu thích theo tài khoản |
 | `GET/POST/DELETE /api/history` | Lịch sử theo tài khoản |
 
-## 7. Tài khoản và dữ liệu
+## 8. Tài khoản và dữ liệu
 
 Đăng nhập qua Shared Auth bằng Authorization Code + PKCE. Web xác minh token và sử dụng cặp issuer + subject để ánh xạ sang `da4_users.id`. Favorites và activity được truy vấn theo định danh DA4 này; userId MovieLens chỉ phục vụ chức năng nghiên cứu/gợi ý theo dataset.
 
 Khách chưa đăng nhập lưu dữ liệu cục bộ trên trình duyệt. Người dùng đăng nhập có thể lưu tối đa 5 phim yêu thích và tối đa 100 hoạt động gần nhất. Model API không nhận token hoặc thông tin nhận dạng người dùng.
 
-## 8. Render
+## 9. Render
 
 Hai dịch vụ độc lập:
 
@@ -101,7 +115,7 @@ Web cần cấu hình `DA4_MODEL_API_URL`, `DA4_MODEL_API_TOKEN`, `DA4_DATABASE_
 
 Model API `/health` báo phiên bản và checksum của artifact đã nạp khi khởi động. Web `/health` gọi Model API bằng service credential và kiểm tra ba bảng DA4 trong PostgreSQL. Trạng thái `degraded` cho biết một phụ thuộc chưa sẵn sàng.
 
-## 9. Giới hạn
+## 10. Giới hạn
 
 MovieLens latest-small là dữ liệu tĩnh. Người dùng mới hoặc tài khoản chưa có phim yêu thích có thể nhận gợi ý phổ biến. Chất lượng đề xuất phụ thuộc độ thưa của ma trận đánh giá, số tags và lịch sử tương tác.
 
