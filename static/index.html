@@ -13,25 +13,13 @@
   <a href="#home" class="site-name"><span class="site-mark" aria-hidden="true">▶</span> CineMatch <small>DA4</small></a>
  <nav class="catalog-nav" aria-label="Điều hướng CineMatch">
   <a href="#home" aria-current="page">Trang chủ</a>
+  <a href="#discover">Khám phá phim</a>
+  <a href="#personal">Gợi ý cá nhân</a>
+  <a href="#group">Gợi ý nhóm</a>
+  <a href="#library">Thư viện của tôi</a>
+  <a href="#analytics">Phân tích mô hình</a>
   <a href="#about">Giới thiệu</a>
-  <a href="#discover" data-catalog="browse">Khám phá phim</a>
-  <a href="#top" data-catalog="top">Top 10</a>
-  <a href="#rated" data-catalog="rated">Đánh giá cao</a>
-  <a href="#random" data-catalog="random">Ngẫu nhiên</a>
-  <a href="#taste">Sở thích của tôi</a>
-  <a href="#group">Gợi ý cho nhóm</a>
-  <a href="#suggestions">Gợi ý</a>
  </nav>
- <section class="rail-block library-nav">
-  <h2>Thư viện</h2>
-  <nav class="site-actions" aria-label="Tài khoản và thư viện">
-   <a href="#history" class="site-action" id="historyLink">↶ Lịch sử</a>
-   <a href="#favorites" class="site-action">♡ Gợi ý cho tôi</a>
-   <a href="#collections" class="site-action">Phim muốn xem</a>
-   <a href="#compare" class="site-action">So sánh thuật toán</a>
-   <a href="#evaluation" class="site-action">Đánh giá mô hình</a>
-  </nav>
- </section>
   </aside>
  <div class="workspace-content">
   <header class="workspace-search">
@@ -93,7 +81,7 @@
  <div id="evaluationResults" class="evaluation-scroll"></div>
 </section>
 <section class="panel" id="taste" hidden>
- <h2>Sở thích của tôi</h2>
+ <h2>Sở thích và chọn gu</h2>
  <p class="muted">Chọn tối đa 3 thể loại và 5 phim bạn thích. Lựa chọn được lưu trong phiên của tab này.</p>
  <fieldset id="tasteGenres"><legend>Thể loại yêu thích</legend></fieldset>
  <div id="tasteMovies"></div>
@@ -149,7 +137,7 @@
     <p class="eyebrow">Dự án 4 · MovieLens</p>
     <h1 id="aboutTitle" tabindex="-1">Giới thiệu CineMatch</h1>
     <p class="sub">CineMatch giúp bạn tìm phim tương tự và khám phá gợi ý dựa trên nhiều phim yêu thích. Dự án minh họa cách hệ gợi ý học từ nội dung phim và hành vi chấm điểm.</p>
-    <div class="hero-actions"><a class="hero-primary" href="#discover">Khám phá phim</a><a class="hero-secondary" href="#suggestions">Thử gợi ý phim</a></div>
+    <div class="hero-actions"><a class="hero-primary" href="#discover">Khám phá phim</a><a class="hero-secondary" href="#personal">Thử gợi ý phim</a></div>
   </header>
   <section class="panel about-section">
     <h2>Mục tiêu dự án</h2>
@@ -166,20 +154,20 @@
       <dt>Content-Based Filtering</dt><dd>Dùng TF-IDF để biểu diễn thể loại và tag, sau đó tìm phim có nội dung tương đồng.</dd>
       <dt>Hybrid</dt><dd>Kết hợp tín hiệu cộng đồng và nội dung. Với gợi ý từ các phim yêu thích, Hybrid tinh chỉnh dùng 85% tín hiệu cộng đồng và 15% tín hiệu nội dung.</dd>
     </dl>
-    <p>Mục <a href="#compare">So sánh thuật toán</a> chạy các phương pháp trên cùng một phim đầu vào. Thẻ kết quả có thể giải thích bằng phim tham chiếu, thể loại chung và số người cùng chấm hai phim. Điểm gợi ý dùng để xếp hạng ứng viên.</p>
+    <p>Mục <a href="#analytics">Phân tích mô hình</a> chạy các phương pháp trên cùng một phim đầu vào. Thẻ kết quả có thể giải thích bằng phim tham chiếu, thể loại chung và số người cùng chấm hai phim. Điểm gợi ý dùng để xếp hạng ứng viên.</p>
   </section>
   <section class="panel about-section">
     <h2>Chức năng và cách bắt đầu</h2>
     <ol>
       <li>Dùng thanh tìm kiếm có gợi ý tên phim hoặc <a href="#discover">Khám phá phim</a> để lọc theo thể loại, thập niên và cách sắp xếp.</li>
-      <li>Mở <a href="#taste">Sở thích của tôi</a> để chọn phim và thể loại, hoặc <a href="#group">Gợi ý cho nhóm</a> để so khớp gu của 2–5 người. Có thể dùng <a href="#random">Chọn giúp tôi một phim</a> khi chỉ muốn một đề xuất.</li>
-      <li>Sau khi đăng nhập, bạn có thể chấm sao, đánh dấu đã xem hoặc không quan tâm, đổi mức đa dạng, lưu vào <a href="#collections">Phim muốn xem</a> và mở lại <a href="#history">lịch sử</a>. Danh sách muốn xem và danh sách phim yêu thích được lưu riêng.</li>
+      <li>Mở <a href="#personal">Gợi ý cá nhân</a> để chọn phim và thể loại, hoặc <a href="#group">Gợi ý cho nhóm</a> để so khớp gu của 2–5 người. Có thể dùng <a href="#random">Chọn giúp tôi một phim</a> khi chỉ muốn một đề xuất.</li>
+      <li>Sau khi đăng nhập, bạn có thể chấm sao, đánh dấu đã xem hoặc không quan tâm, đổi mức đa dạng, lưu vào <a href="#library">Thư viện của tôi</a> và mở lại <a href="#library">lịch sử</a>. Danh sách muốn xem và danh sách phim yêu thích được lưu riêng.</li>
     </ol>
   </section>
   <section class="panel about-section">
     <h2>Đánh giá hiệu quả</h2>
     <p>Báo cáo ngoại tuyến giữ lại <strong>20% tương tác mới nhất</strong> của từng người dùng để kiểm tra. Phim được chấm từ 4/5 trở lên được xem là phù hợp. Báo cáo có <strong>589 người dùng đủ điều kiện đánh giá</strong>.</p>
-    <p>Trên tập kiểm tra, NDCG@10 của Hybrid tinh chỉnh là <strong>0,0889</strong> và của Hybrid mặc định là <strong>0,0674</strong>. NDCG ưu tiên phim phù hợp nằm gần đầu danh sách. Recall đo tỷ lệ phim phù hợp được tìm thấy, còn độ phủ đo phần danh mục được hệ thống gợi ý. Xem bảng và biểu đồ tại <a href="#evaluation">Đánh giá mô hình</a>.</p>
+    <p>Trên tập kiểm tra, NDCG@10 của Hybrid tinh chỉnh là <strong>0,090478</strong> và của Hybrid mặc định là <strong>0,081141</strong>. NDCG ưu tiên phim phù hợp nằm gần đầu danh sách. Recall đo tỷ lệ phim phù hợp được tìm thấy, còn độ phủ đo phần danh mục được hệ thống gợi ý. Xem bảng và biểu đồ tại <a href="#analytics">Đánh giá mô hình</a>.</p>
   </section>
   <section class="panel about-section">
     <h2>Kiến trúc, tài khoản và giới hạn</h2>
@@ -191,7 +179,7 @@
  <p class="history-notice" data-guest-only><a href="/oauth/login">Đăng nhập</a> để lưu và xem lịch sử phim.</p><p class="muted" data-account-only>100 hoạt động gần nhất được lưu theo tài khoản.</p><p id="historyStatus" role="status"></p>
  <section class="panel history-tools" aria-labelledby="historyTitle">
   <div class="history-head">
-   <h1 id="historyTitle" tabindex="-1">Lịch sử phim</h1>
+   <h1 id="historyTitle" tabindex="-1">Lịch sử hoạt động</h1>
    <button data-account-only id="clearHistory" type="button" class="secondary">Xóa tất cả</button>
   </div>
   <input data-account-only id="historyFilter" type="search" aria-label="Tìm phim trong lịch sử" placeholder="Tìm kiếm phim trong lịch sử…">
@@ -600,8 +588,8 @@ $("clearHistory").onclick = async () => {
 };
 $("historyFilter").addEventListener("input", renderHistory);
 
-const catalogRoutes = {genres:"popular", discover:"popular", newest:"newest", top:"rated", rated:"rated", random:"popular"};
-let currentPage;
+const catalogRoutes = {genres:"popular", discover:"popular", newest:"newest", top:"rated", rated:"rated", random:"popular", suggestions:"popular"};
+let currentPage;\nlet currentRoute;
 
 function openPage(page) {
  if (location.hash !== "#" + page) location.hash = page;
@@ -609,43 +597,53 @@ function openPage(page) {
 }
 
 function showCurrentPage() {
- const hash = location.hash.slice(1);
- const page = Object.hasOwn(catalogRoutes, hash) ||
-  ["home","history","favorites","search","suggestions","recommendations","about","taste","group","compare","collections","evaluation"].includes(hash) ? hash : "home";
- if (page === currentPage) return;
- currentPage = page;
- $("history").hidden = page !== "history";
+ const hash = location.hash.slice(1) || "home";
+ const aliases = {
+  favorites: "personal", taste: "personal",
+  history: "library", collections: "library",
+  compare: "analytics", evaluation: "analytics",
+  top: "discover", rated: "discover", random: "discover",
+  genres: "discover", newest: "discover", suggestions: "discover"
+ };
+ const page = aliases[hash] || hash;
+ const allowed = ["home","discover","personal","group","library","analytics","about","search","recommendations"];
+ const nextPage = allowed.includes(page) ? page : "home";
+ if (nextPage === currentPage && hash === currentRoute) return;
+ currentPage = nextPage;
+ currentRoute = hash;
+ $("history").hidden = page !== "library";
  $("about").hidden = page !== "about";
- $("browsePage").hidden = page === "history" || page === "about";
+ $("browsePage").hidden = !["home","discover","personal","group","library","analytics","search","recommendations"].includes(page);
  $("home").hidden = page !== "home";
  $("stats").hidden = page !== "home";
- $("samplePage").hidden = page !== "suggestions";
+ $("samplePage").hidden = hash !== "suggestions";
  $("search-panel").hidden = page !== "search";
- $("favorites").hidden = page !== "favorites";
- $("taste").hidden = page !== "taste";
+ $("favorites").hidden = page !== "personal";
+ $("taste").hidden = page !== "personal";
  $("group").hidden = page !== "group";
- $("comparePage").hidden = page !== "compare";
- $("collectionPage").hidden = page !== "collections";
- $("evaluationPage").hidden = page !== "evaluation";
- if (page === "collections") loadCollections();
- if (page === "evaluation") loadEvaluation();
- if (page === "favorites") loadQuickTaste();
- $("discover").hidden = !Object.hasOwn(catalogRoutes, page);
+ $("comparePage").hidden = page !== "analytics";
+ $("collectionPage").hidden = page !== "library";
+ $("evaluationPage").hidden = page !== "analytics";
+ if (page === "library") loadCollections();
+ if (page === "analytics") loadEvaluation();
+ if (page === "personal") loadQuickTaste();
+ $("discover").hidden = page !== "discover";
  $("homeShelves").hidden = page !== "home";
  $("recommendationPage").hidden = page !== "recommendations";
- document.querySelectorAll(".catalog-nav a, .site-actions a").forEach(link => {
+ document.querySelectorAll(".catalog-nav a").forEach(link => {
   if (link.hash === "#" + page) link.setAttribute("aria-current", "page");
   else link.removeAttribute("aria-current");
  });
- if (Object.hasOwn(catalogRoutes, page)) {
-  $("catalogOrder").value = catalogRoutes[page];
-  $("catalogOrderLabel").hidden = page === "random";
-  $("catalogRandom").textContent = page === "random" ? "Đổi phim" : "Chọn giúp tôi một phim";
+ if (page === "discover") {
+  const mode = catalogRoutes[hash] || "popular";
+  $("catalogOrder").value = mode;
+  $("catalogOrderLabel").hidden = hash === "random";
+  $("catalogRandom").textContent = hash === "random" ? "Đổi phim" : "Chọn giúp tôi một phim";
   $("catalogHeading").textContent = {genres:"Thể loại", discover:"Khám phá phim", newest:"Phim mới trong bộ dữ liệu",
-   top:"Top 10", rated:"Đánh giá cao", random:"Chọn giúp tôi một phim"}[page];
-  loadCatalog(1, page === "top" || page === "random" ? page : "browse");
+   top:"Top 10", rated:"Đánh giá cao", random:"Chọn giúp tôi một phim", suggestions:"Khám phá phim"}[hash] || "Khám phá phim";
+  loadCatalog(1, hash === "top" ? "top" : hash === "random" ? "random" : "browse");
  }
- if (page === "history") $("historyTitle").focus({preventScroll: true});
+ if (page === "library") $("historyTitle").focus({preventScroll: true});
  if (page === "about") $("aboutTitle").focus({preventScroll: true});
  window.scrollTo(0, 0);
 }
@@ -1122,7 +1120,7 @@ async function showNewRecommendations(button, status, page, title, path, payload
  status.textContent = "Đang tải gợi ý…";
  try {
   const {items} = await api(path, "POST", payload);
-  if (page === "taste") {
+  if (page === "taste" || page === "personal") {
    try {
     sessionStorage.setItem(tasteStorageKey, JSON.stringify({
      genres: payload.genres, movies: [...taste.selected.values()].filter(movie => payload.movie_ids.includes(movie.movieId))
@@ -1130,7 +1128,7 @@ async function showNewRecommendations(button, status, page, title, path, payload
    } catch {}
   }
   status.textContent = "";
-  if (currentPage !== page) return;
+  if (currentPage !== (page === "taste" ? "personal" : page)) return;
   $("resultTitle").textContent = title;
   openPage("recommendations");
   render(items);
@@ -1231,9 +1229,9 @@ api("/api/catalog/options").then(({genres}) => {
   $("tasteGenres").append(label);
  }
 }).catch(() => {});
-$("catalogFilters").onsubmit = event => { event.preventDefault(); loadCatalog(1, ["top","random"].includes(currentPage) ? currentPage : "browse"); };
-$("catalogTop").onclick = () => currentPage === "top" ? loadCatalog(1, "top") : openPage("top");
-$("catalogRandom").onclick = () => currentPage === "random" ? loadCatalog(1, "random") : openPage("random");
+$("catalogFilters").onsubmit = event => { event.preventDefault(); loadCatalog(1, ["top","random"].includes(currentRoute) ? currentRoute : "browse"); };
+$("catalogTop").onclick = () => currentRoute === "top" ? loadCatalog(1, "top") : openPage("top");
+$("catalogRandom").onclick = () => currentRoute === "random" ? loadCatalog(1, "random") : openPage("random");
 $("catalogPrev").onclick = () => loadCatalog(catalogPage - 1);
 $("catalogNext").onclick = () => loadCatalog(catalogPage + 1);
 $("popularShortcut").onclick = () => openPage("home");
