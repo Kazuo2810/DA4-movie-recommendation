@@ -44,7 +44,7 @@ def test_temporal_holdout_requires_valid_fraction():
 
 
 def test_training_tags_are_limited_to_training_timestamp():
-    ratings = pd.DataFrame({"timestamp": [100, 200, 300]})
+    ratings = pd.DataFrame({"timestamp": [100, 200]})
     tags = pd.DataFrame({
         "movieId": [1, 2, 3],
         "tag": ["available", "future", "later"],
