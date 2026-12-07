@@ -589,7 +589,8 @@ $("clearHistory").onclick = async () => {
 $("historyFilter").addEventListener("input", renderHistory);
 
 const catalogRoutes = {genres:"popular", discover:"popular", newest:"newest", top:"rated", rated:"rated", random:"popular", suggestions:"popular"};
-let currentPage;\nlet currentRoute;
+let currentPage;
+let currentRoute;
 
 function openPage(page) {
  if (location.hash !== "#" + page) location.hash = page;
