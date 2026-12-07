@@ -32,9 +32,7 @@ jobs:
           test "$(wc -l < data/ml-latest-small/ratings.csv)" -eq 100837
           test "$(wc -l < data/ml-latest-small/movies.csv)" -eq 9743
           test "$(wc -l < data/ml-latest-small/tags.csv)" -eq 3684
-      - name: Train final artifact
-        run: python -m training.train
-      - name: Evaluate with temporal multi-positive holdout
+      - name: Evaluate, tune and train the production artifact
         run: python -m training.evaluate
       - name: Publish immutable model and evaluation release
         env:
