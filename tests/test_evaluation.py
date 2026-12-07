@@ -4,6 +4,7 @@ import pandas as pd
 import pytest
 
 from training.evaluate import ranking_metrics, temporal_holdout
+from training.train import filter_tags_to_training_window
 
 
 def test_ranking_metrics_multiple_relevant_items():
@@ -32,10 +33,28 @@ def test_temporal_holdout_excludes_future_interactions():
     train, test = temporal_holdout(ratings, min_train_relevant=2, holdout_fraction=0.3)
     assert train.timestamp.max() < test.timestamp.min()
     assert (train.rating >= 4).sum() >= 2
-    assert (test.rating >= 4).any()
+    assert len(test) == 3
+    assert (test.rating >= 4).sum() == 1
 
 
 def test_temporal_holdout_requires_valid_fraction():
     ratings = pd.DataFrame(columns=["userId", "movieId", "rating", "timestamp"])
     with pytest.raises(ValueError):
         temporal_holdout(ratings, holdout_fraction=1.0)
+
+
+def test_training_tags_are_limited_to_training_timestamp():
+    ratings = pd.DataFrame({"timestamp": [100, 200, 300]})
+    tags = pd.DataFrame({
+        "movieId": [1, 2, 3],
+        "tag": ["available", "future", "later"],
+        "timestamp": [150, 250, 350],
+    })
+    filtered = filter_tags_to_training_window(tags, ratings)
+    assert filtered["tag"].tolist() == ["available"]
+
+
+def test_tags_without_timestamps_are_excluded_from_temporal_training():
+    ratings = pd.DataFrame({"timestamp": [100, 200]})
+    tags = pd.DataFrame({"movieId": [1], "tag": ["untimestamped"]})
+    assert filter_tags_to_training_window(tags, ratings).empty
