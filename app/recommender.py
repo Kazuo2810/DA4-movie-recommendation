@@ -222,12 +222,17 @@ class MovieRecommender:
             counts = self.movies["rating_count"].to_numpy()
             ratings = self.movies["average_rating"].to_numpy()
             scores = self._normalize((counts * ratings + 10 * self.mean_rating) / (counts + 10))
-        ranked = [idx for idx in np.argsort(-scores, kind="stable")
-                  if idx not in blocked and (method in {"hybrid", "svd", "adaptive"} or scores[idx] > 0)]
+        eligible = np.ones(len(scores), dtype=bool)
+        eligible[list(blocked)] = False
+        if method not in {"hybrid", "svd", "adaptive"}:
+            eligible &= scores > 0
+        order = np.argsort(-scores, kind="stable")
         policy = diversity or ("balanced" if explore else "near")
+        candidate_limit = limit if policy == "near" else limit * 5
+        ranked = order[eligible[order]][:candidate_limit].tolist()
         if policy != "near":
             relevance_weight = 0.7 if policy == "balanced" else 0.45
-            ranked = self._diversify(ranked[:limit * 5], scores, limit, relevance_weight)
+            ranked = self._diversify(ranked, scores, limit, relevance_weight)
 
         results = []
         for index in ranked[:limit]:
@@ -288,15 +293,17 @@ class MovieRecommender:
             idx: set(str(self.movies.iloc[idx]["genres"]).split("|")) for idx in ranked
         }
         selected = []
+        max_overlap = dict.fromkeys(ranked, 0.0)
         while ranked and len(selected) < limit:
-            def relevance(idx):
-                overlap = max((len(groups[idx] & groups[pick]) / len(groups[idx] | groups[pick])
-                               for pick in selected), default=0)
-                return relevance_weight * scores[idx] - (1 - relevance_weight) * overlap
-
-            best = max(ranked, key=relevance)
+            best = max(ranked, key=lambda idx: relevance_weight * scores[idx]
+                       - (1 - relevance_weight) * max_overlap[idx])
             ranked.remove(best)
             selected.append(best)
+            if len(selected) < limit:
+                best_genres = groups[best]
+                for idx in ranked:
+                    overlap = len(groups[idx] & best_genres) / len(groups[idx] | best_genres)
+                    max_overlap[idx] = max(max_overlap[idx], overlap)
         return selected
 
     def recommend_for_movie(self, movie_id: int, limit: int = 10):
