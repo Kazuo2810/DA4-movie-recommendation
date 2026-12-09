@@ -33,6 +33,7 @@ def test_search_explanation_and_exclusions(tmp_path):
     joblib.dump({
         "movies": movies, "user_item": csr_matrix((1, 3)),
         "item_similarity": similarities, "adjusted_similarity": similarities,
+        "svd_item_factors": np.array([[1.0, 0.0], [0.9, 0.1], [-1.0, 0.0]], dtype=np.float32),
         "content_features": csr_matrix([[1, 0], [1, 0], [0, 1]]),
         "movie_to_idx": {1: 0, 2: 1, 3: 2}, "user_to_idx": {},
         "idx_to_movie": [1, 2, 3], "popularity": np.array([3, 2, 1]), "mean_rating": 3,
@@ -52,6 +53,9 @@ def test_search_explanation_and_exclusions(tmp_path):
         [1], excluded=[2], explore=True
     )] == [3]
     assert model.recommend_from_favorites([1], method="adjusted")[0]["movieId"] == 2
+    svd_result = model.recommend_from_favorites([1], method="svd", limit=1)[0]
+    assert svd_result["movieId"] == 2
+    assert "SVD" in svd_result["reasons"][0]
 
 
 def test_feedback_selects_weighted_seeds_and_filters_rejected_movies(monkeypatch):
