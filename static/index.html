@@ -346,8 +346,11 @@ function render(items, target = "results") {
   const favorite = document.createElement("button");
   favorite.className = "secondary";
   favorite.dataset.accountOnly = "";
-  favorite.textContent = "Lưu yêu thích";
-  favorite.onclick = () => updateFavorite(movie, true);
+  favorite.dataset.favoriteMovieId = String(movie.movieId);
+  const isFavorite = accountFavorites.some(item => item.movieId === movie.movieId);
+  favorite.textContent = isFavorite ? "Bỏ yêu thích" : "Lưu yêu thích";
+  favorite.setAttribute("aria-pressed", String(isFavorite));
+  favorite.onclick = () => updateFavorite(movie, !accountFavorites.some(item => item.movieId === movie.movieId));
   card.append(moviePoster(movie), title, genres, rating, similar);
   let actions = card;
   if (root.classList.contains("movie-shelf")) {
@@ -399,6 +402,15 @@ async function loadAccountFavorites() {
  accountFavorites = (await api("/api/favorites")).items;
 }
 
+function syncFavoriteButtons() {
+ document.querySelectorAll("[data-favorite-movie-id]").forEach(button => {
+  const movieId = Number(button.dataset.favoriteMovieId);
+  const saved = accountFavorites.some(movie => movie.movieId === movieId);
+  button.textContent = saved ? "Bỏ yêu thích" : "Lưu yêu thích";
+  button.setAttribute("aria-pressed", String(saved));
+ });
+}
+
 async function updateFavorite(movie, save) {
  if (!account || changing) return;
  changing = true;
@@ -407,13 +419,14 @@ async function updateFavorite(movie, save) {
   await api("/api/favorites/" + movie.movieId, save ? "PUT" : "DELETE");
   await loadAccountHistory();
   await loadAccountFavorites();
-  status.textContent = "Đã cập nhật danh sách yêu thích.";
+  status.textContent = save ? "Đã thêm vào yêu thích." : "Đã bỏ khỏi yêu thích.";
   if (currentPage === "library") await loadCollections();
  } catch (error) {
   status.textContent = error.message;
  } finally {
   changing = false;
   showFavorites();
+  syncFavoriteButtons();
  }
 }
 
