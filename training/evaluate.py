@@ -52,8 +52,9 @@ def temporal_holdout(ratings: pd.DataFrame, min_train_relevant: int = 3,
     return pd.concat(train_parts), pd.concat(test_parts)
 
 
-def ranking_metrics(recommended_ids, relevant_ids, k: int = 10):
-    """Compute Precision@K, Recall@K, NDCG@K and AP@K for one user."""
+def ranking_metrics(recommended_ids, relevant_ids, k: int = 10,
+                    genre_lookup=None, popularity_counts=None):
+    """Compute ranking accuracy, intra-list genre diversity and catalog novelty."""
     if k < 1:
         raise ValueError("k must be positive.")
     relevant = set(relevant_ids)
@@ -72,12 +73,38 @@ def ranking_metrics(recommended_ids, relevant_ids, k: int = 10):
             found += 1
             precision_sum += found / rank
     average_precision = precision_sum / min(len(relevant), k) if relevant else 0.0
+    diversity = 0.0
+    if genre_lookup and len(ranked) > 1:
+        distances = []
+        for left_index in range(len(ranked)):
+            left = genre_lookup.get(ranked[left_index], set())
+            for right_index in range(left_index + 1, len(ranked)):
+                right = genre_lookup.get(ranked[right_index], set())
+                union = left | right
+                similarity = len(left & right) / len(union) if union else 0.0
+                distances.append(1.0 - similarity)
+        diversity = sum(distances) / len(distances) if distances else 0.0
+
+    novelty = 0.0
+    if popularity_counts:
+        counts = [max(0, int(popularity_counts.get(movie_id, 0))) for movie_id in ranked]
+        total = sum(max(0, int(value)) for value in popularity_counts.values())
+        denominator = total + len(popularity_counts)
+        max_information = log2(denominator) if denominator > 1 else 1.0
+        information = [
+            -log2((count + 1) / denominator) / max_information
+            for count in counts
+        ] if denominator else []
+        novelty = sum(information) / len(information) if information else 0.0
+
     return {
         "precision": precision,
         "recall": recall,
         "ndcg": ndcg,
         "map": average_precision,
         "hit_rate": float(hit_count > 0),
+        "diversity": diversity,
+        "novelty": novelty,
     }
 
 
@@ -130,6 +157,13 @@ def evaluate_rankings(model, train, targets, methods, k, seed_count=5):
             ["rating_count", "average_rating", "movieId"], ascending=[False, False, True]
         ).movieId.tolist()
     histories = dict(iter(train.sort_values(["timestamp", "movieId"]).groupby("userId")))
+    genre_lookup = {
+        int(row.movieId): set(str(row.genres).split("|")) - {"(no genres listed)"}
+        for row in model.movies.itertuples()
+    }
+    popularity_counts = {
+        int(row.movieId): int(row.rating_count) for row in model.movies.itertuples()
+    }
     per_method = {name: [] for name in methods}
     recommended_catalog = {name: set() for name in methods}
 
@@ -146,13 +180,13 @@ def evaluate_rankings(model, train, targets, methods, k, seed_count=5):
                     seeds, k, method=method, excluded=seen, collaborative_weight=weight,
                 )
                 ids = [movie["movieId"] for movie in items]
-            per_method[name].append(ranking_metrics(ids, relevant, k))
+            per_method[name].append(ranking_metrics(ids, relevant, k, genre_lookup, popularity_counts))
             recommended_catalog[name].update(ids)
 
     return {
         name: {
             **{f"{metric}_at_{k}": round(sum(row[metric] for row in rows) / len(rows), 6)
-               for metric in ("precision", "recall", "ndcg", "map", "hit_rate")},
+               for metric in ("precision", "recall", "ndcg", "map", "hit_rate", "diversity", "novelty")},
             "catalog_coverage": round(len(recommended_catalog[name]) / len(model.movies), 6),
         }
         for name, rows in per_method.items()
@@ -186,7 +220,7 @@ def evaluate(k: int = 10, holdout_fraction: float = 0.2):
         )
         model = MovieRecommender(artifact)
         methods = {name: (name, 0.55) for name in
-                   ("hybrid", "collaborative", "adjusted", "content", "popularity")}
+                   ("hybrid", "collaborative", "adjusted", "content", "popularity", "svd")}
         methods["hybrid_tuned"] = ("hybrid", selected)
         results = evaluate_rankings(model, development, test, methods, k)
         # Use the same test users and exclusions to isolate profile size.
@@ -222,6 +256,8 @@ def evaluate(k: int = 10, holdout_fraction: float = 0.2):
         "validation_interactions": int(len(validation_window)),
         "validation_users": int(validation.userId.nunique()),
         "selected_collaborative_weight": selected,
+        "evaluated_methods": ["hybrid", "hybrid_tuned", "collaborative", "adjusted", "content", "popularity", "svd"],
+        "additional_metrics": ["intra-list genre diversity", "catalog novelty"],
         "validation_metrics": validation_metrics,
         "cold_start_metrics_by_seed_limit": cold_start,
         "qualitative_sample": sample,
