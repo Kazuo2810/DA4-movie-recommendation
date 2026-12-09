@@ -53,7 +53,7 @@
 <div><h2>Gợi ý theo hồ sơ mẫu MovieLens</h2><p class="muted">Nhập userId có trong MovieLens (1–610).</p><div class="controls"><input id="userId" type="number" min="1" max="610" value="1" placeholder="Ví dụ: 1"><button onclick="recommendUser()">Gợi ý phim</button></div></div>
 </section>
 
-<section class="panel" id="favorites"><h2>Gợi ý cho tôi</h2><p class="muted" data-guest-only><a href="/oauth/login">Đăng nhập</a> để lưu phim yêu thích và nhận gợi ý cá nhân.</p><div data-account-only><p class="muted">Lưu tối đa 5 phim vào tài khoản.</p><div id="favoriteMovies"></div><label for="suggestMethod">Cách gợi ý</label> <select id="suggestMethod"><option value="hybrid">Hybrid mặc định</option><option value="hybrid_tuned">Hybrid tinh chỉnh</option><option value="adjusted">Adjusted Cosine</option></select> <button id="suggestFavorites" class="secondary" type="button">Xem gợi ý cho tôi</button> <label for="suggestDiversity">Độ đa dạng</label>
+<section class="panel" id="favorites"><h2>Gợi ý cho tôi</h2><p class="muted" data-guest-only><a href="/oauth/login">Đăng nhập</a> để lưu phim yêu thích và nhận gợi ý cá nhân.</p><div data-account-only><p class="muted">Lưu tối đa 5 phim vào tài khoản.</p><div id="favoriteMovies"></div><label for="suggestMethod">Cách gợi ý</label> <select id="suggestMethod"><option value="hybrid">Hybrid mặc định</option><option value="hybrid_tuned">Hybrid tinh chỉnh</option><option value="adjusted">Adjusted Cosine</option><option value="svd">Matrix Factorization (SVD)</option></select> <button id="suggestFavorites" class="secondary" type="button">Xem gợi ý cho tôi</button> <label for="suggestDiversity">Độ đa dạng</label>
 <select id="suggestDiversity"><option value="near">Gần gu</option><option value="balanced" selected>Cân bằng</option><option value="wide">Đa dạng</option></select>
 <button id="exploreFavorites" class="secondary" type="button">Khám phá thêm</button><p id="favoriteStatus" role="status"></p>
 <details id="quickTaste"><summary>Chọn gu từ các phim quen thuộc</summary>
@@ -860,7 +860,7 @@ function moviePicker(root, title, limit = 5) {
 
 const methodLabels = {
  hybrid: "Hybrid mặc định", hybrid_tuned: "Hybrid tinh chỉnh", collaborative: "Collaborative",
- content: "Content-Based", adjusted: "Adjusted Cosine", popularity: "Phổ biến"
+ content: "Content-Based", adjusted: "Adjusted Cosine", svd: "Matrix Factorization (SVD)", popularity: "Phổ biến"
 };
 const comparisonPicker = moviePicker($("comparePicker"), "Phim để so sánh", 1);
 let comparisonRequest = 0;
@@ -1051,7 +1051,7 @@ async function loadEvaluation() {
   const report = await api("/api/evaluation");
   const table = document.createElement("table");
   const headers = table.createTHead().insertRow();
-  for (const label of ["Phương pháp", "NDCG@10", "Recall@10", "Precision@10", "MAP@10", "Hit Rate@10", "Độ phủ"]) {
+  for (const label of ["Phương pháp", "NDCG@10", "Recall@10", "Precision@10", "MAP@10", "Hit Rate@10", "Độ phủ", "Đa dạng", "Novelty"]) {
    const cell = document.createElement("th");
    cell.scope = "col";
    cell.textContent = label;
@@ -1061,7 +1061,7 @@ async function loadEvaluation() {
   for (const [method, scores] of Object.entries(report.metrics)) {
    const row = body.insertRow();
    row.insertCell().textContent = methodLabels[method] || method;
-   for (const metric of ["ndcg_at_10", "recall_at_10", "precision_at_10", "map_at_10", "hit_rate_at_10", "catalog_coverage"]) {
+   for (const metric of ["ndcg_at_10", "recall_at_10", "precision_at_10", "map_at_10", "hit_rate_at_10", "catalog_coverage", "diversity_at_10", "novelty_at_10"]) {
     row.insertCell().textContent = Number(scores[metric]).toLocaleString("vi-VN", {style:"percent", maximumFractionDigits:2});
    }
   }
@@ -1069,7 +1069,7 @@ async function loadEvaluation() {
   chart.className = "model-metric-bars";
   const metricChoice = document.createElement("select");
   metricChoice.setAttribute("aria-label", "Chỉ số trên biểu đồ");
-  for (const [value, label] of [["ndcg_at_10", "NDCG@10"], ["recall_at_10", "Recall@10"], ["catalog_coverage", "Độ phủ danh mục"]]) {
+  for (const [value, label] of [["ndcg_at_10", "NDCG@10"], ["recall_at_10", "Recall@10"], ["catalog_coverage", "Độ phủ danh mục"], ["diversity_at_10", "Đa dạng thể loại"], ["novelty_at_10", "Novelty"]]) {
    metricChoice.add(new Option(label, value));
   }
   const chartRows = document.createElement("div");
