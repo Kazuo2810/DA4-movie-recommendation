@@ -537,7 +537,7 @@ function renderHistory() {
   empty.textContent = activityHistory.length ? "Không tìm thấy hoạt động phù hợp." : "Chưa có hoạt động. Hãy tìm phim hoặc nhận gợi ý.";
   root.append(empty);
  }
- const labels = {selection: "Phim đã chọn", search: "Tìm phim", movie: "Phim tương tự", user: "Hồ sơ MovieLens", favorites: "Gợi ý từ phim yêu thích"};
+ const labels = {selection: "Phim đã chọn", search: "Tìm phim", movie: "Phim tương tự", user: "Hồ sơ MovieLens", favorites: "Gợi ý từ phim yêu thích", group: "Gợi ý phim theo nhóm"};
  for (const item of items) {
   const row = document.createElement("article");
   row.className = "panel";
@@ -546,7 +546,11 @@ function renderHistory() {
   const detail = document.createElement("p");
   detail.className = "muted";
   const time = item.created_at ? new Date(item.created_at).toLocaleString("vi-VN") : "Hoạt động cũ";
-  detail.textContent = time + (Array.isArray(item.items) ? " · " + item.items.length + " phim" : "");
+  const groupInfo = item.type === "group"
+   ? " · " + (item.members?.length || 0) + " thành viên · " +
+     (item.strategy === "average" ? "Điểm trung bình" : "Cân bằng sở thích")
+   : "";
+  detail.textContent = time + (Array.isArray(item.items) ? " · " + item.items.length + " phim" : "") + groupInfo;
   const reopen = document.createElement("button");
   reopen.className = "secondary";
   reopen.textContent = item.type === "selection" ? "Xem phim đã chọn" :
@@ -1121,6 +1125,15 @@ async function showNewRecommendations(button, status, page, title, path, payload
  status.textContent = "Đang tải gợi ý…";
  try {
   const {items} = await api(path, "POST", payload);
+  if (page === "group") {
+   await recordHistory({
+    type: "group",
+    label: "Gợi ý phim cho nhóm",
+    strategy: payload.strategy,
+    members: payload.members,
+    items
+   });
+  }
   if (page === "taste" || page === "personal") {
    try {
     sessionStorage.setItem(tasteStorageKey, JSON.stringify({
