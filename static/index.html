@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CineMatch · DA4</title>
-<link rel="stylesheet" href="/static/cinematch.css?v=posters-search">
+<link rel="stylesheet" href="/static/cinematch.css?v=adaptive-evaluation">
 <script src="/static/cinematch-theme.js?v=2"></script>
 </head>
 <body>
@@ -53,7 +53,7 @@
 <div><h2>Gợi ý theo hồ sơ mẫu MovieLens</h2><p class="muted">Nhập userId có trong MovieLens (1–610).</p><div class="controls"><input id="userId" type="number" min="1" max="610" value="1" placeholder="Ví dụ: 1"><button onclick="recommendUser()">Gợi ý phim</button></div></div>
 </section>
 
-<section class="panel" id="favorites"><h2>Gợi ý cho tôi</h2><p class="muted" data-guest-only><a href="/oauth/login">Đăng nhập</a> để lưu phim yêu thích và nhận gợi ý cá nhân.</p><div data-account-only><p class="muted">Lưu tối đa 5 phim vào tài khoản.</p><div id="favoriteMovies"></div><label for="suggestMethod">Cách gợi ý</label> <select id="suggestMethod"><option value="hybrid">Hybrid mặc định</option><option value="hybrid_tuned">Hybrid tinh chỉnh</option><option value="adjusted">Adjusted Cosine</option><option value="svd">Matrix Factorization (SVD)</option></select> <button id="suggestFavorites" class="secondary" type="button">Xem gợi ý cho tôi</button> <label for="suggestDiversity">Độ đa dạng</label>
+<section class="panel" id="favorites"><h2>Gợi ý cho tôi</h2><p class="muted" data-guest-only><a href="/oauth/login">Đăng nhập</a> để lưu phim yêu thích và nhận gợi ý cá nhân.</p><div data-account-only><p class="muted">Lưu tối đa 5 phim vào tài khoản.</p><div id="favoriteMovies"></div><label for="suggestMethod">Cách gợi ý</label> <select id="suggestMethod"><option value="adaptive">Hybrid thích ứng</option><option value="hybrid">Hybrid mặc định</option><option value="hybrid_tuned">Hybrid tinh chỉnh</option><option value="adjusted">Adjusted Cosine</option><option value="svd">Matrix Factorization (SVD)</option></select> <button id="suggestFavorites" class="secondary" type="button">Xem gợi ý cho tôi</button> <label for="suggestDiversity">Độ đa dạng</label>
 <select id="suggestDiversity"><option value="near">Gần gu</option><option value="balanced" selected>Cân bằng</option><option value="wide">Đa dạng</option></select>
 <button id="exploreFavorites" class="secondary" type="button">Khám phá thêm</button><p id="favoriteStatus" role="status"></p>
 <details id="quickTaste"><summary>Chọn gu từ các phim quen thuộc</summary>
@@ -859,6 +859,8 @@ function moviePicker(root, title, limit = 5) {
 }
 
 const methodLabels = {
+ adaptive: "Hybrid thích ứng", adaptive_fixed: "Cùng thành phần, trọng số chung",
+ without_svd: "Bỏ SVD", without_content: "Bỏ Content-Based", without_popularity: "Bỏ Popularity",
  hybrid: "Hybrid mặc định", hybrid_tuned: "Hybrid tinh chỉnh", collaborative: "Collaborative",
  content: "Content-Based", adjusted: "Adjusted Cosine", svd: "Matrix Factorization (SVD)", popularity: "Phổ biến"
 };
@@ -1054,13 +1056,13 @@ function evaluationText(parent, x, y, value, className = "") {
  node.textContent = value;
  return node;
 }
-function horizontalEvaluationChart(title, methods, series, maxValue) {
+function horizontalEvaluationChart(title, methods, series, maxValue, labels = methodLabels) {
  const figure = document.createElement("section");
  figure.className = "evaluation-chart-card";
  const heading = document.createElement("h3");
  heading.textContent = title;
  figure.append(heading);
- const width = 920, left = 220, plotWidth = 620, top = 34, rowHeight = series.length === 1 ? 37 : 48;
+ const width = 920, left = 220, plotWidth = 620, top = 34, rowHeight = Math.max(37, series.length * 13 + 16);
  const height = top + methods.length * rowHeight + 30;
  const svg = evaluationSvg("svg", {viewBox: `0 0 ${width} ${height}`, role: "img", "aria-label": title, class: "evaluation-svg"});
  const safeMax = maxValue || 1;
@@ -1071,7 +1073,7 @@ function horizontalEvaluationChart(title, methods, series, maxValue) {
  }
  methods.forEach((method,index) => {
   const y = top + index * rowHeight;
-  evaluationText(svg,8,y + (series.length * 13)/2 + 3,methodLabels[method] || method,"chart-method-label");
+  evaluationText(svg,8,y + (series.length * 13)/2 + 3,labels[method] || method,"chart-method-label");
   series.forEach((item,seriesIndex) => {
    const value = Number(item.get(method));
    if (!Number.isFinite(value)) return;
@@ -1132,6 +1134,55 @@ function coldStartEvaluationChart(cold) {
  figure.append(legend);
  return figure;
 }
+function adaptiveEvaluation(report) {
+ const root = document.createElement("section");
+ root.className = "evaluation-chart-card";
+ const title = document.createElement("h3");
+ title.textContent = "Hybrid thích ứng theo số phim khởi tạo";
+ const summary = document.createElement("p");
+ summary.textContent = `${report.validation_users} người dùng để chọn trọng số · ${report.test_users} người dùng để kiểm tra · Cùng tập người dùng cho cả ba mức.`;
+ const sizes = ["1", "3", "5"];
+ const metric = (size, method, key) => report.metrics_by_seed_count[size][method][key];
+ const baselines = ["adaptive", "adaptive_fixed", "hybrid", "svd", "popularity"];
+ const labels = {1: "1 phim", 3: "3 phim", 5: "5 phim"};
+ const series = baselines.map(method => ({
+  label: methodLabels[method], get: size => metric(size, method, "ndcg_at_10")
+ }));
+ const maxNdcg = Math.max(...sizes.flatMap(size => series.map(entry => entry.get(size))));
+ const chart = horizontalEvaluationChart("NDCG@10 theo số phim khởi tạo", sizes, series, maxNdcg * 1.12, labels);
+ const table = document.createElement("table");
+ const headers = table.createTHead().insertRow();
+ for (const title of ["Số phim", "Phương pháp", "NDCG@10", "Recall@10", "Độ phủ"]) {
+  const cell = document.createElement("th"); cell.scope = "col"; cell.textContent = title; headers.append(cell);
+ }
+ const body = table.createTBody();
+ const percent = value => value.toLocaleString("vi-VN", {style: "percent", maximumFractionDigits: 2});
+ for (const size of sizes) {
+  for (const method of [...baselines, "without_svd", "without_content", "without_popularity"]) {
+   const row = body.insertRow();
+   for (const value of [labels[size], methodLabels[method], ...["ndcg_at_10", "recall_at_10", "catalog_coverage"]
+    .map(key => percent(metric(size, method, key)))]) row.insertCell().textContent = value;
+  }
+ }
+ const scroll = document.createElement("div");
+ scroll.style.overflowX = "auto";
+ scroll.append(table);
+ const example = report.examples["3"];
+ const details = document.createElement("details");
+ const caption = document.createElement("summary");
+ caption.textContent = "Ví dụ Top 10 với 3 phim khởi tạo";
+ const seeds = document.createElement("p");
+ seeds.textContent = "Phim khởi tạo · " + example.seeds.map(movie => movie.title).join(", ");
+ const ranked = document.createElement("ol");
+ for (const movie of example.recommendations) {
+  const item = document.createElement("li");
+  item.textContent = movie.title + (movie.relevant ? " · có trong các phim chấm từ 4/5 ở tập test" : "");
+  ranked.append(item);
+ }
+ details.append(caption, seeds, ranked);
+ root.append(title, summary, chart, scroll, details);
+ return root;
+}
 async function loadEvaluation() {
  if (evaluationLoaded) return;
  const status = $("evaluationStatus");
@@ -1182,7 +1233,15 @@ async function loadEvaluation() {
    }
   }
   metricChoice.onchange=drawMetrics;drawMetrics();chart.append(metricChoice,chartRows);
-  $("evaluationResults").replaceChildren(charts,chart,table);
+  const results = $("evaluationResults");
+  results.replaceChildren(charts, chart, table);
+  try {
+   results.prepend(adaptiveEvaluation(await api("/api/evaluation/adaptive")));
+  } catch {
+   const note = document.createElement("p");
+   note.textContent = "Chưa tải được thí nghiệm Hybrid thích ứng.";
+   results.prepend(note);
+  }
   status.textContent=report.dataset+" · "+report.users_evaluated+" người dùng · "+(report.test_holdout_fraction*100)+"% tương tác mới nhất để kiểm tra · Phim phù hợp khi được chấm từ 4/5.";
   evaluationLoaded=true;
  } catch(error){status.textContent="Chưa tải được báo cáo đánh giá: "+error.message;}

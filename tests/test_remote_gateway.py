@@ -71,6 +71,7 @@ def test_remote_favorite_checks_catalog_before_write(remote, monkeypatch):
 
 def test_standalone_catalog_contract(monkeypatch, tmp_path):
     class Catalog:
+        svd_item_factors = None
         movie_to_idx = {42: 0}
         movies = [42]
         def movie_details(self, mid): return {'movieId': mid}

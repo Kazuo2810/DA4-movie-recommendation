@@ -68,6 +68,11 @@ async def model_request(path, *, method="GET", params=None, payload=None):
         raise HTTPException(502, "API mô hình trả về dữ liệu không hợp lệ.") from exc
 
 
+@app.get("/api/evaluation/adaptive")
+def adaptive_report():
+    return json.loads((ROOT / "reports" / "adaptive_cold_start.json").read_text(encoding="utf-8"))
+
+
 @app.get("/api/evaluation")
 async def evaluation():
     report_url = os.getenv("DA4_EVALUATION_URL", "").strip()
@@ -279,7 +284,7 @@ async def save_preference(movie_id: int, feedback: preferences.Feedback, user=De
 
 @app.get("/api/recommend/personalized", dependencies=[Depends(favorites_enabled)])
 async def personalized(response: Response, explore: bool = False,
-                       method: Literal["hybrid", "adjusted", "hybrid_tuned"] = "hybrid",
+                       method: Literal["hybrid", "adjusted", "hybrid_tuned", "adaptive"] = "hybrid",
                        diversity: Literal["near", "balanced", "wide"] | None = None,
                        user=Depends(auth.current_user)):
     response.headers["Cache-Control"] = "private, no-store"

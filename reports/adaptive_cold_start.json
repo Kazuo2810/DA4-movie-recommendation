@@ -1,0 +1,538 @@
+{
+  "dataset": "MovieLens latest-small",
+  "k": 10,
+  "components": [
+    "svd",
+    "content",
+    "popularity"
+  ],
+  "validation_users": 564,
+  "test_users": 581,
+  "selection_metric": "ndcg_at_10",
+  "selected_weights": {
+    "1": [
+      0.6,
+      0.1,
+      0.3
+    ],
+    "3": [
+      0.7,
+      0.1,
+      0.2
+    ],
+    "5": [
+      0.8,
+      0.1,
+      0.1
+    ]
+  },
+  "fixed_weights": [
+    0.7,
+    0.1,
+    0.2
+  ],
+  "ablation_weights": {
+    "svd": {
+      "1": [
+        0.0,
+        0.1,
+        0.9
+      ],
+      "3": [
+        0.0,
+        0.1,
+        0.9
+      ],
+      "5": [
+        0.0,
+        0.1,
+        0.9
+      ]
+    },
+    "content": {
+      "1": [
+        0.2,
+        0.0,
+        0.8
+      ],
+      "3": [
+        0.2,
+        0.0,
+        0.8
+      ],
+      "5": [
+        0.3,
+        0.0,
+        0.7
+      ]
+    },
+    "popularity": {
+      "1": [
+        0.9,
+        0.1,
+        0.0
+      ],
+      "3": [
+        0.9,
+        0.1,
+        0.0
+      ],
+      "5": [
+        0.9,
+        0.1,
+        0.0
+      ]
+    }
+  },
+  "metrics_by_seed_count": {
+    "1": {
+      "adaptive": {
+        "ndcg_at_10": 0.087376,
+        "recall_at_10": 0.067218,
+        "catalog_coverage": 0.095052
+      },
+      "adaptive_fixed": {
+        "ndcg_at_10": 0.08614,
+        "recall_at_10": 0.066152,
+        "catalog_coverage": 0.100801
+      },
+      "svd": {
+        "ndcg_at_10": 0.087165,
+        "recall_at_10": 0.069737,
+        "catalog_coverage": 0.103572
+      },
+      "popularity": {
+        "ndcg_at_10": 0.07637,
+        "recall_at_10": 0.048007,
+        "catalog_coverage": 0.01006
+      },
+      "without_svd": {
+        "ndcg_at_10": 0.046915,
+        "recall_at_10": 0.03152,
+        "catalog_coverage": 0.058099
+      },
+      "without_content": {
+        "ndcg_at_10": 0.091115,
+        "recall_at_10": 0.072113,
+        "catalog_coverage": 0.044036
+      },
+      "without_popularity": {
+        "ndcg_at_10": 0.086112,
+        "recall_at_10": 0.067319,
+        "catalog_coverage": 0.112811
+      },
+      "hybrid": {
+        "ndcg_at_10": 0.064134,
+        "recall_at_10": 0.058053,
+        "catalog_coverage": 0.243995
+      }
+    },
+    "3": {
+      "adaptive": {
+        "ndcg_at_10": 0.099815,
+        "recall_at_10": 0.078896,
+        "catalog_coverage": 0.080476
+      },
+      "adaptive_fixed": {
+        "ndcg_at_10": 0.099815,
+        "recall_at_10": 0.078896,
+        "catalog_coverage": 0.080476
+      },
+      "svd": {
+        "ndcg_at_10": 0.102269,
+        "recall_at_10": 0.086366,
+        "catalog_coverage": 0.0814
+      },
+      "popularity": {
+        "ndcg_at_10": 0.07637,
+        "recall_at_10": 0.048007,
+        "catalog_coverage": 0.01006
+      },
+      "without_svd": {
+        "ndcg_at_10": 0.047853,
+        "recall_at_10": 0.032806,
+        "catalog_coverage": 0.047116
+      },
+      "without_content": {
+        "ndcg_at_10": 0.104351,
+        "recall_at_10": 0.083288,
+        "catalog_coverage": 0.043112
+      },
+      "without_popularity": {
+        "ndcg_at_10": 0.100433,
+        "recall_at_10": 0.08079,
+        "catalog_coverage": 0.086533
+      },
+      "hybrid": {
+        "ndcg_at_10": 0.071095,
+        "recall_at_10": 0.061607,
+        "catalog_coverage": 0.225416
+      }
+    },
+    "5": {
+      "adaptive": {
+        "ndcg_at_10": 0.115946,
+        "recall_at_10": 0.087965,
+        "catalog_coverage": 0.080168
+      },
+      "adaptive_fixed": {
+        "ndcg_at_10": 0.115235,
+        "recall_at_10": 0.087361,
+        "catalog_coverage": 0.077294
+      },
+      "svd": {
+        "ndcg_at_10": 0.116075,
+        "recall_at_10": 0.092698,
+        "catalog_coverage": 0.077294
+      },
+      "popularity": {
+        "ndcg_at_10": 0.07637,
+        "recall_at_10": 0.048007,
+        "catalog_coverage": 0.01006
+      },
+      "without_svd": {
+        "ndcg_at_10": 0.051232,
+        "recall_at_10": 0.034862,
+        "catalog_coverage": 0.043523
+      },
+      "without_content": {
+        "ndcg_at_10": 0.114927,
+        "recall_at_10": 0.091112,
+        "catalog_coverage": 0.049887
+      },
+      "without_popularity": {
+        "ndcg_at_10": 0.115548,
+        "recall_at_10": 0.087612,
+        "catalog_coverage": 0.082837
+      },
+      "hybrid": {
+        "ndcg_at_10": 0.080958,
+        "recall_at_10": 0.069558,
+        "catalog_coverage": 0.206734
+      }
+    }
+  },
+  "examples": {
+    "1": {
+      "seeds": [
+        {
+          "movieId": 2329,
+          "title": "American History X (1998)",
+          "genres": "Crime|Drama",
+          "average_rating": 4.22,
+          "rating_count": 109
+        }
+      ],
+      "recommendations": [
+        {
+          "movieId": 2959,
+          "title": "Fight Club (1999)",
+          "genres": "Action|Crime|Drama|Thriller",
+          "average_rating": 4.26,
+          "rating_count": 195,
+          "relevant": true
+        },
+        {
+          "movieId": 318,
+          "title": "Shawshank Redemption, The (1994)",
+          "genres": "Crime|Drama",
+          "average_rating": 4.42,
+          "rating_count": 278,
+          "relevant": false
+        },
+        {
+          "movieId": 858,
+          "title": "Godfather, The (1972)",
+          "genres": "Crime|Drama",
+          "average_rating": 4.33,
+          "rating_count": 173,
+          "relevant": false
+        },
+        {
+          "movieId": 48516,
+          "title": "Departed, The (2006)",
+          "genres": "Crime|Drama|Thriller",
+          "average_rating": 4.29,
+          "rating_count": 87,
+          "relevant": false
+        },
+        {
+          "movieId": 1221,
+          "title": "Godfather: Part II, The (1974)",
+          "genres": "Crime|Drama",
+          "average_rating": 4.25,
+          "rating_count": 113,
+          "relevant": false
+        },
+        {
+          "movieId": 778,
+          "title": "Trainspotting (1996)",
+          "genres": "Comedy|Crime|Drama",
+          "average_rating": 4.05,
+          "rating_count": 84,
+          "relevant": false
+        },
+        {
+          "movieId": 3949,
+          "title": "Requiem for a Dream (2000)",
+          "genres": "Drama",
+          "average_rating": 3.99,
+          "rating_count": 85,
+          "relevant": false
+        },
+        {
+          "movieId": 3147,
+          "title": "Green Mile, The (1999)",
+          "genres": "Crime|Drama",
+          "average_rating": 4.12,
+          "rating_count": 90,
+          "relevant": true
+        },
+        {
+          "movieId": 4239,
+          "title": "Blow (2001)",
+          "genres": "Crime|Drama",
+          "average_rating": 3.83,
+          "rating_count": 43,
+          "relevant": false
+        },
+        {
+          "movieId": 58559,
+          "title": "Dark Knight, The (2008)",
+          "genres": "Action|Crime|Drama|IMAX",
+          "average_rating": 4.25,
+          "rating_count": 126,
+          "relevant": false
+        }
+      ]
+    },
+    "3": {
+      "seeds": [
+        {
+          "movieId": 954,
+          "title": "Mr. Smith Goes to Washington (1939)",
+          "genres": "Drama",
+          "average_rating": 4.13,
+          "rating_count": 15
+        },
+        {
+          "movieId": 1208,
+          "title": "Apocalypse Now (1979)",
+          "genres": "Action|Drama|War",
+          "average_rating": 4.22,
+          "rating_count": 89
+        },
+        {
+          "movieId": 2329,
+          "title": "American History X (1998)",
+          "genres": "Crime|Drama",
+          "average_rating": 4.22,
+          "rating_count": 109
+        }
+      ],
+      "recommendations": [
+        {
+          "movieId": 858,
+          "title": "Godfather, The (1972)",
+          "genres": "Crime|Drama",
+          "average_rating": 4.33,
+          "rating_count": 173,
+          "relevant": false
+        },
+        {
+          "movieId": 1221,
+          "title": "Godfather: Part II, The (1974)",
+          "genres": "Crime|Drama",
+          "average_rating": 4.25,
+          "rating_count": 113,
+          "relevant": false
+        },
+        {
+          "movieId": 2959,
+          "title": "Fight Club (1999)",
+          "genres": "Action|Crime|Drama|Thriller",
+          "average_rating": 4.26,
+          "rating_count": 195,
+          "relevant": true
+        },
+        {
+          "movieId": 1193,
+          "title": "One Flew Over the Cuckoo's Nest (1975)",
+          "genres": "Drama",
+          "average_rating": 4.18,
+          "rating_count": 114,
+          "relevant": false
+        },
+        {
+          "movieId": 48516,
+          "title": "Departed, The (2006)",
+          "genres": "Crime|Drama|Thriller",
+          "average_rating": 4.29,
+          "rating_count": 87,
+          "relevant": false
+        },
+        {
+          "movieId": 318,
+          "title": "Shawshank Redemption, The (1994)",
+          "genres": "Crime|Drama",
+          "average_rating": 4.42,
+          "rating_count": 278,
+          "relevant": false
+        },
+        {
+          "movieId": 3949,
+          "title": "Requiem for a Dream (2000)",
+          "genres": "Drama",
+          "average_rating": 3.99,
+          "rating_count": 85,
+          "relevant": false
+        },
+        {
+          "movieId": 6016,
+          "title": "City of God (Cidade de Deus) (2002)",
+          "genres": "Action|Adventure|Crime|Drama|Thriller",
+          "average_rating": 4.14,
+          "rating_count": 66,
+          "relevant": false
+        },
+        {
+          "movieId": 778,
+          "title": "Trainspotting (1996)",
+          "genres": "Comedy|Crime|Drama",
+          "average_rating": 4.05,
+          "rating_count": 84,
+          "relevant": false
+        },
+        {
+          "movieId": 527,
+          "title": "Schindler's List (1993)",
+          "genres": "Drama|War",
+          "average_rating": 4.2,
+          "rating_count": 186,
+          "relevant": true
+        }
+      ]
+    },
+    "5": {
+      "seeds": [
+        {
+          "movieId": 2616,
+          "title": "Dick Tracy (1990)",
+          "genres": "Action|Crime",
+          "average_rating": 2.92,
+          "rating_count": 25
+        },
+        {
+          "movieId": 2387,
+          "title": "Very Bad Things (1998)",
+          "genres": "Comedy|Crime",
+          "average_rating": 3.57,
+          "rating_count": 15
+        },
+        {
+          "movieId": 954,
+          "title": "Mr. Smith Goes to Washington (1939)",
+          "genres": "Drama",
+          "average_rating": 4.13,
+          "rating_count": 15
+        },
+        {
+          "movieId": 1208,
+          "title": "Apocalypse Now (1979)",
+          "genres": "Action|Drama|War",
+          "average_rating": 4.22,
+          "rating_count": 89
+        },
+        {
+          "movieId": 2329,
+          "title": "American History X (1998)",
+          "genres": "Crime|Drama",
+          "average_rating": 4.22,
+          "rating_count": 109
+        }
+      ],
+      "recommendations": [
+        {
+          "movieId": 858,
+          "title": "Godfather, The (1972)",
+          "genres": "Crime|Drama",
+          "average_rating": 4.33,
+          "rating_count": 173,
+          "relevant": false
+        },
+        {
+          "movieId": 2959,
+          "title": "Fight Club (1999)",
+          "genres": "Action|Crime|Drama|Thriller",
+          "average_rating": 4.26,
+          "rating_count": 195,
+          "relevant": true
+        },
+        {
+          "movieId": 1221,
+          "title": "Godfather: Part II, The (1974)",
+          "genres": "Crime|Drama",
+          "average_rating": 4.25,
+          "rating_count": 113,
+          "relevant": false
+        },
+        {
+          "movieId": 1193,
+          "title": "One Flew Over the Cuckoo's Nest (1975)",
+          "genres": "Drama",
+          "average_rating": 4.18,
+          "rating_count": 114,
+          "relevant": false
+        },
+        {
+          "movieId": 48516,
+          "title": "Departed, The (2006)",
+          "genres": "Crime|Drama|Thriller",
+          "average_rating": 4.29,
+          "rating_count": 87,
+          "relevant": false
+        },
+        {
+          "movieId": 778,
+          "title": "Trainspotting (1996)",
+          "genres": "Comedy|Crime|Drama",
+          "average_rating": 4.05,
+          "rating_count": 84,
+          "relevant": false
+        },
+        {
+          "movieId": 6016,
+          "title": "City of God (Cidade de Deus) (2002)",
+          "genres": "Action|Adventure|Crime|Drama|Thriller",
+          "average_rating": 4.14,
+          "rating_count": 66,
+          "relevant": false
+        },
+        {
+          "movieId": 3949,
+          "title": "Requiem for a Dream (2000)",
+          "genres": "Drama",
+          "average_rating": 3.99,
+          "rating_count": 85,
+          "relevant": false
+        },
+        {
+          "movieId": 318,
+          "title": "Shawshank Redemption, The (1994)",
+          "genres": "Crime|Drama",
+          "average_rating": 4.42,
+          "rating_count": 278,
+          "relevant": false
+        },
+        {
+          "movieId": 4262,
+          "title": "Scarface (1983)",
+          "genres": "Action|Crime|Drama",
+          "average_rating": 3.95,
+          "rating_count": 55,
+          "relevant": false
+        }
+      ]
+    }
+  }
+}

@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 from pathlib import Path
+from functools import cached_property, lru_cache
 from difflib import get_close_matches
+import json
 import re
 import joblib
 import numpy as np
@@ -9,6 +11,14 @@ import pandas as pd
 from scipy.sparse import csr_matrix
 
 TUNED_COLLABORATIVE_WEIGHT = 0.85
+
+ADAPTIVE_REPORT = Path(__file__).resolve().parents[1] / "reports" / "adaptive_cold_start.json"
+
+
+@lru_cache(maxsize=1)
+def adaptive_evaluation():
+    return json.loads(ADAPTIVE_REPORT.read_text(encoding="utf-8"))
+
 
 ARTIFACT_PATH = Path(__file__).resolve().parents[1] / "artifacts" / "movie_recommender.joblib"
 
@@ -149,6 +159,15 @@ class MovieRecommender:
                 break
         return results
 
+    def adaptive_components(self, seeds, factors):
+        if self.svd_item_factors is None:
+            raise ValueError("Hybrid thích ứng cần artifact có mô hình SVD.")
+        latent = np.asarray(self.svd_item_factors)
+        svd = self._normalize(latent @ (factors @ latent[seeds]))
+        profile = csr_matrix(factors.reshape(1, -1)) @ self.content_features[seeds]
+        content = self._normalize((profile @ self.content_features.T).toarray().ravel())
+        return np.vstack((svd, content, self.popularity_rank))
+
     def recommend_from_favorites(self, movie_ids, limit=12, method="hybrid",
                                  weights=None, excluded=(), explore=False, collaborative_weight=0.55,
                                  diversity=None, explain=False):
@@ -166,11 +185,16 @@ class MovieRecommender:
         if not seeds:
             if method == "adjusted":
                 return []
-            scores = self._popularity_rank_scores()
+            scores = self.popularity_rank
             collaborative = content = np.zeros_like(scores)
         elif method == "popularity":
-            scores = self._popularity_rank_scores()
+            scores = self.popularity_rank
             collaborative = content = np.zeros_like(scores)
+        elif method == "adaptive":
+            profile_size = 1 if len(seeds) == 1 else 3 if len(seeds) < 5 else 5
+            blend = np.asarray(adaptive_evaluation()["selected_weights"][str(profile_size)])
+            contributions = blend[:, None] * self.adaptive_components(seeds, factors)
+            scores = contributions.sum(axis=0)
         elif method == "svd":
             if self.svd_item_factors is None:
                 raise ValueError("Artifact hiện tại chưa có mô hình Matrix Factorization SVD. Hãy huấn luyện và phát hành artifact mới.")
@@ -199,7 +223,7 @@ class MovieRecommender:
             ratings = self.movies["average_rating"].to_numpy()
             scores = self._normalize((counts * ratings + 10 * self.mean_rating) / (counts + 10))
         ranked = [idx for idx in np.argsort(-scores, kind="stable")
-                  if idx not in blocked and (method in {"hybrid", "svd"} or scores[idx] > 0)]
+                  if idx not in blocked and (method in {"hybrid", "svd", "adaptive"} or scores[idx] > 0)]
         policy = diversity or ("balanced" if explore else "near")
         if policy != "near":
             relevance_weight = 0.7 if policy == "balanced" else 0.45
@@ -210,21 +234,27 @@ class MovieRecommender:
             movie = self._movie_payload(self.movies.iloc[index])
             movie["recommendation_score"] = round(float(scores[index]), 4)
             reasons = []
-            if method == "svd":
+            if method == "adaptive" and seeds:
+                reasons.extend(reason for value, reason in zip(contributions[:, index], (
+                    "Có yếu tố tiềm ẩn SVD tương đồng",
+                    "Có thể loại hoặc thẻ nội dung liên quan",
+                    "Có nhiều lượt đánh giá trong MovieLens",
+                )) if value > 0)
+            elif method == "svd":
                 reasons.append("Điểm gợi ý được suy ra từ các yếu tố tiềm ẩn SVD")
-            elif collaborative[index] > 0 and method != "content":
+            elif method != "content" and collaborative[index] > 0:
                 reasons.append(
                     "Có tương đồng Adjusted Cosine sau khi điều chỉnh điểm người dùng"
                     if method == "adjusted" else "Có mẫu đánh giá tương tự phim bạn chọn"
                 )
-            if content[index] > 0 and method in {"content", "hybrid"}:
+            if method in {"content", "hybrid"} and content[index] > 0:
                 reasons.append("Có thể loại hoặc thẻ nội dung liên quan")
             if not seeds or method == "popularity":
                 reasons.append("Xếp theo mức độ phổ biến trong MovieLens")
             if fallback:
                 reasons.append("Xếp theo điểm đánh giá có tính đến số lượt chấm")
             movie["reasons"] = reasons
-            if explain and seeds and not fallback and method not in {"popularity", "svd"}:
+            if explain and seeds and not fallback and method not in {"popularity", "svd", "adaptive"}:
                 movie["explanation"] = self._explain(
                     index, seeds, factors, matrix, method, collaborative_weight
                 )
@@ -274,7 +304,8 @@ class MovieRecommender:
             raise KeyError(f"Không tìm thấy movieId={movie_id}.")
         return self.recommend_from_favorites([movie_id], limit, explain=True)
 
-    def _popularity_rank_scores(self):
+    @cached_property
+    def popularity_rank(self):
         """Rank movies with the same count/rating tie-breaks as the offline baseline."""
         ranked = self.movies.sort_values(
             ["rating_count", "average_rating", "movieId"],

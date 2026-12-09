@@ -27,6 +27,8 @@ def test_search_explanation_and_exclusions(tmp_path):
         "movieId": [1, 2, 3],
         "title": ["Toy Story (1995)", "Space Kids", "Forest Friends"],
         "genres": ["Animation", "Animation", "Adventure"],
+        "rating_count": [3, 2, 1],
+        "average_rating": [4, 4, 4],
     })
     path = tmp_path / "movies.joblib"
     similarities = csr_matrix([[0, 0.9, 0.3], [0.9, 0, 0], [0.3, 0, 0]])
@@ -56,6 +58,12 @@ def test_search_explanation_and_exclusions(tmp_path):
     svd_result = model.recommend_from_favorites([1], method="svd", limit=1)[0]
     assert svd_result["movieId"] == 2
     assert "SVD" in svd_result["reasons"][0]
+    adaptive = model.recommend_from_favorites([1, 1, 999], method="adaptive", excluded=[3])
+    assert [movie["movieId"] for movie in adaptive] == [2]
+    assert adaptive[0]["reasons"]
+    cold_start = model.recommend_from_favorites([], method="adaptive", limit=1)
+    assert cold_start == model.recommend_from_favorites([], method="popularity", limit=1)
+    assert cold_start[0]["movieId"] == 1
 
 
 def test_feedback_selects_weighted_seeds_and_filters_rejected_movies(monkeypatch):

@@ -84,7 +84,7 @@ def get_model():
 class FavoriteSeeds(BaseModel):
     movie_ids: list[int] = Field(max_length=5)
     explore: bool = False
-    method: Literal["hybrid", "adjusted", "hybrid_tuned", "svd"] = "hybrid"
+    method: Literal["hybrid", "adjusted", "hybrid_tuned", "adaptive", "svd"] = "hybrid"
 
 
 class PersonalizedSeeds(BaseModel):
@@ -93,7 +93,7 @@ class PersonalizedSeeds(BaseModel):
     weights: dict[int, Annotated[int, Field(ge=1, le=5)]] = Field(default_factory=dict, max_length=20)
     excluded: list[int] = Field(default_factory=list, max_length=9742)
     explore: bool = False
-    method: Literal["hybrid", "adjusted", "hybrid_tuned", "svd"] = "hybrid"
+    method: Literal["hybrid", "adjusted", "hybrid_tuned", "adaptive", "svd"] = "hybrid"
 
 
 @router.post("/api/recommend/personalized")
@@ -112,7 +112,9 @@ def compare_movie(movie_id: int):
     model = get_model()
     if movie_id not in model.movie_to_idx:
         raise HTTPException(404, "Không tìm thấy phim.")
-    methods = ("collaborative", "content", "adjusted", "svd", "popularity", "hybrid", "hybrid_tuned")
+    methods = ("collaborative", "content", "adjusted", "svd", "popularity", "hybrid", "hybrid_tuned", "adaptive")
+    if model.svd_item_factors is None:
+        methods = tuple(method for method in methods if method not in {"svd", "adaptive"})
     return {"items": [{"method": method, "movies": model.recommend_from_favorites(
         [movie_id], 10, method=method, explain=True
     )} for method in methods]}
@@ -151,6 +153,7 @@ async def lifespan(app):
         "model_version": os.getenv("MODEL_VERSION", "bundled"),
         "artifact_sha256": digest,
         "catalog_size": len(model.movies),
+        "adaptive_available": model.svd_item_factors is not None,
     }
     try:
         yield

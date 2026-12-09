@@ -250,6 +250,8 @@ body {
 .chart-bar { fill:var(--primary); opacity:.86; }
 .chart-series-1.chart-bar { fill:#259b91; }
 .chart-series-2.chart-bar { fill:#d18a35; }
+.chart-series-3.chart-bar { fill:#a76cb4; }
+.chart-series-4.chart-bar { fill:#69778a; }
 .chart-line { stroke:var(--primary); stroke-width:3; }
 .chart-line.chart-series-1 { stroke:#259b91; }
 .chart-line.chart-series-2 { stroke:#d18a35; }
@@ -260,5 +262,7 @@ body {
 .chart-legend-item::before { content:""; display:inline-block; width:.65rem; height:.65rem; border-radius:2px; background:var(--primary); margin-right:.35rem; }
 .chart-legend-item.chart-series-1::before { background:#259b91; }
 .chart-legend-item.chart-series-2::before { background:#d18a35; }
+.chart-legend-item.chart-series-3::before { background:#a76cb4; }
+.chart-legend-item.chart-series-4::before { background:#69778a; }
 @media(max-width:900px) { .evaluation-chart-grid { grid-template-columns:1fr; } }
 @media(max-width:560px) { .chart-axis-label,.chart-method-label { font-size:10px; } .chart-value-label { font-size:9px; } .evaluation-chart-card { padding:.55rem; } }

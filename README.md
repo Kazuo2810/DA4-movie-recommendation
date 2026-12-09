@@ -56,6 +56,52 @@ Tags cũng được lọc theo thời gian: mô hình validation/test chỉ dùn
 
 Báo cáo so sánh Hybrid mặc định, Hybrid tinh chỉnh, Collaborative, Content-Based, Adjusted Cosine, Matrix Factorization (SVD) và Popularity bằng Precision@10, Recall@10, NDCG@10, MAP@10, Hit Rate@10, Catalog Coverage, Intra-list Diversity và Novelty. Diversity dùng khoảng cách Jaccard giữa tập thể loại của các phim trong Top-K; Novelty là self-information chuẩn hóa theo tần suất rating của phim. Trọng số Hybrid được chọn trên validation; test chỉ dùng một lần để báo cáo kết quả. Kết quả được ghi vào `reports/evaluation_latest_small.json`.
 
+### Thí nghiệm Hybrid thích ứng cho người dùng mới
+
+Hybrid thích ứng xếp hạng bằng tổng có trọng số của ba điểm đã chuẩn hóa về
+`[0, 1]` gồm SVD, TF-IDF Content-Based và Popularity. Điểm Popularity dựa trên thứ
+hạng theo số lượt đánh giá, điểm trung bình và mã phim. Phim đã chọn và phim bị
+loại khỏi hồ sơ không xuất hiện trong kết quả. Hồ sơ rỗng dùng Popularity.
+
+| Số phim khởi tạo | SVD | Content-Based | Popularity |
+| --- | ---: | ---: | ---: |
+| 1 | 0,60 | 0,10 | 0,30 |
+| 3 | 0,70 | 0,10 | 0,20 |
+| 5 | 0,80 | 0,10 | 0,10 |
+
+Khi phục vụ, hồ sơ 2–4 phim dùng trọng số nhóm 3 và hồ sơ từ 5 phim dùng trọng
+số nhóm 5. Nếu người dùng có chấm điểm, hồ sơ SVD và TF-IDF cũng dùng các điểm
+đó làm trọng số cho từng phim. Thí nghiệm dùng trọng số đồng đều giữa các phim.
+
+Thí nghiệm chia lịch sử của từng người theo thời gian, dùng 564 người dùng
+validation để chọn trọng số và 581 người dùng test để đo kết quả. Cả ba mức
+trong từng tập đều dùng cùng nhóm người có đủ năm phim đã chấm từ 4/5 trước
+mốc chia. Hồ sơ dùng 1, 3 hoặc 5 phim gần nhất trong số đó. Phim đã đánh giá
+trong phần train được loại khỏi đề xuất, còn phim được chấm từ 4/5 trong phần
+holdout là mục tiêu. Đây là mô phỏng hồ sơ ít tín hiệu trên người dùng MovieLens
+đã có lịch sử, nên kết quả chưa đo chất lượng trên người đăng ký mới thực tế.
+
+Chọn trọng số theo NDCG@10 trên validation bằng lưới bước 0,10.
+Đối chứng dùng cùng ba thành phần nhưng chung một bộ trọng số cho mọi mức.
+Mỗi ablation bỏ một thành phần và chọn lại trọng số cho hai thành phần còn lại
+trên validation. Báo cáo test lưu NDCG@10, Recall@10 và độ phủ danh mục.
+
+| Số phim | Hybrid thích ứng | Cùng thành phần, trọng số chung | Hybrid mặc định | SVD |
+| --- | ---: | ---: | ---: | ---: |
+| 1 | 0,0874 | 0,0861 | 0,0641 | 0,0872 |
+| 3 | 0,0998 | 0,0998 | 0,0711 | 0,1023 |
+| 5 | 0,1159 | 0,1152 | 0,0810 | 0,1161 |
+
+Các giá trị trong bảng là NDCG@10. Bỏ SVD làm điểm giảm ở cả ba mức. Bỏ
+Content-Based tăng NDCG@10 ở mức 1 và 3 phim, đồng thời giảm độ phủ ở cả ba mức.
+Chênh lệch so với trọng số chung nhỏ và chưa được kiểm định ý nghĩa thống kê.
+
+Để tái lập kết quả, chuẩn bị dữ liệu MovieLens theo bước **Prepare pinned
+MovieLens snapshot** trong [workflow huấn luyện](.github/workflows/train-artifacts.yml),
+sau đó chạy `python -m experiments.adaptive_cold_start` để tạo
+[`reports/adaptive_cold_start.json`](reports/adaptive_cold_start.json). Kết quả,
+biểu đồ, bảng ablation và ví dụ Top 10 nằm trong trang **Phân tích mô hình**.
+
 ## 5. Tổ chức giao diện
 
 Giao diện CineMatch được tổ chức thành các trang chức năng chính để hạn chế điều hướng trùng lặp:
