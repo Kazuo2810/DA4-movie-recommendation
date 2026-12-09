@@ -6,7 +6,8 @@ Xây dựng hệ thống gợi ý phim từ bộ dữ liệu **MovieLens latest-
 
 1. **Collaborative Filtering (Item-based):** tìm phim có mẫu đánh giá tương tự dựa trên hành vi người dùng.
 2. **Content-Based Filtering:** biểu diễn thể loại và tag bằng TF-IDF để tìm phim có nội dung tương đồng.
-3. **Hybrid Recommendation:** kết hợp điểm cộng tác, nội dung và mức độ phổ biến để tạo danh sách đề xuất.
+3. **Matrix Factorization (TruncatedSVD):** phân rã ma trận user–item thưa thành các yếu tố tiềm ẩn của người dùng và phim.
+4. **Hybrid Recommendation:** kết hợp điểm cộng tác, nội dung và mức độ phổ biến để tạo danh sách đề xuất.
 
 ## 2. Dữ liệu
 
@@ -27,6 +28,7 @@ Thang điểm đánh giá: 0.5–5.0.
 ## 3. Thuật toán
 
 - **Item-based Collaborative Filtering:** cosine similarity giữa vector đánh giá của các phim.
+- **Matrix Factorization (TruncatedSVD):** phân rã ma trận user–item thưa thành 32 chiều tiềm ẩn (hoặc số chiều nhỏ hơn khi dữ liệu thử nghiệm nhỏ); dùng vector phim để xếp hạng từ hồ sơ phim yêu thích.
 - **Adjusted Cosine Similarity:** trừ trung bình rating theo từng người dùng trước khi tính tương đồng phim; chỉ giữ các cặp có đủ số người đánh giá chung.
 - **Content-Based Filtering:** TF-IDF unigram/bigram trên genres và tags, dùng cosine similarity.
 - **Popularity baseline:** xếp theo số lượt đánh giá, điểm trung bình và movieId để phá hòa.
@@ -52,7 +54,7 @@ Bộ đánh giá dùng temporal holdout theo từng người dùng: sắp xếp 
 
 Tags cũng được lọc theo thời gian: mô hình validation/test chỉ dùng tag có timestamp không muộn hơn timestamp sớm nhất trong cửa sổ holdout tương ứng. Đây là cutoff bảo thủ để tránh đưa tag tương lai vào đánh giá quá khứ.
 
-Báo cáo so sánh Hybrid mặc định, Hybrid tinh chỉnh, Collaborative, Content-Based, Adjusted Cosine và Popularity bằng Precision@10, Recall@10, NDCG@10, MAP@10, Hit Rate@10 và Catalog Coverage. Trọng số Hybrid được chọn trên validation; test chỉ dùng một lần để báo cáo kết quả. Kết quả được ghi vào `reports/evaluation_latest_small.json`.
+Báo cáo so sánh Hybrid mặc định, Hybrid tinh chỉnh, Collaborative, Content-Based, Adjusted Cosine, Matrix Factorization (SVD) và Popularity bằng Precision@10, Recall@10, NDCG@10, MAP@10, Hit Rate@10, Catalog Coverage, Intra-list Diversity và Novelty. Diversity dùng khoảng cách Jaccard giữa tập thể loại của các phim trong Top-K; Novelty là self-information chuẩn hóa theo tần suất rating của phim. Trọng số Hybrid được chọn trên validation; test chỉ dùng một lần để báo cáo kết quả. Kết quả được ghi vào `reports/evaluation_latest_small.json`.
 
 ## 5. Tổ chức giao diện
 
@@ -158,7 +160,7 @@ Ba tính năng dùng các endpoint cá nhân hóa và danh mục sẵn có của
 ## So sánh mô hình và bộ sưu tập
 
 - **So sánh thuật toán** dùng cùng một phim để đối chiếu Top 10 của Collaborative,
-  Content-Based, Adjusted Cosine, Popularity, Hybrid mặc định và Hybrid tinh chỉnh.
+  Content-Based, Adjusted Cosine, Matrix Factorization (SVD), Popularity, Hybrid mặc định và Hybrid tinh chỉnh.
   Phim trùng giữa các danh sách được đánh dấu. Mục giải thích hiển thị phim tham
   chiếu, thể loại chung và số người trong MovieLens chấm cả hai phim.
 - **Gợi ý cho tôi** có Hybrid tinh chỉnh dùng trọng số Collaborative được
