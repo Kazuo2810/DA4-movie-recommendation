@@ -78,25 +78,49 @@ Các chỉ số xếp hạng, Diversity và Novelty được tính theo từng n
 
 Workflow GitHub Actions đã chạy thành công trên mã nguồn đã sửa. Kết quả ghi nhận 589 người dùng đủ điều kiện, 20.157 tương tác trong cửa sổ test (trong đó có 9.503 tương tác phù hợp), 79.415 tương tác huấn luyện và 9.742 phim trong catalog. Ngưỡng relevance là rating >= 4.0. Validation gồm 574 người dùng; trọng số Hybrid được chọn là 85% Collaborative Filtering và 15% Content-Based theo NDCG@10 trên validation.
 
-| Phương pháp | Precision@10 | Recall@10 | NDCG@10 | MAP@10 | Hit Rate@10 | Catalog Coverage |
-|---|---:|---:|---:|---:|---:|---:|
-| Hybrid mặc định | 0.059932 | 0.069842 | 0.081141 | 0.038487 | 0.370119 | **0.207247** |
-| Hybrid tinh chỉnh | **0.067402** | **0.080131** | **0.090478** | **0.043289** | **0.393888** | 0.190002 |
-| Collaborative Filtering | 0.064177 | 0.077927 | 0.087438 | 0.041585 | 0.387097 | 0.178916 |
-| Adjusted Cosine | 0.048387 | 0.050419 | 0.064331 | 0.028364 | 0.325976 | 0.140320 |
-| Content-Based | 0.007810 | 0.007117 | 0.009491 | 0.003361 | 0.067912 | 0.160953 |
-| Popularity | 0.058065 | 0.048204 | 0.075781 | 0.036527 | 0.319185 | 0.010060 |
+| Phương pháp | Precision@10 | Recall@10 | NDCG@10 | MAP@10 | Hit Rate@10 | Diversity@10 | Novelty@10 | Catalog Coverage |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Hybrid mặc định | 0.059932 | 0.069842 | 0.081141 | 0.038487 | 0.370119 | 0.482215 | 0.697221 | **0.207247** |
+| Hybrid tinh chỉnh | 0.067402 | 0.080131 | 0.090478 | 0.043289 | 0.393888 | 0.665764 | 0.675571 | 0.190002 |
+| Collaborative Filtering | 0.064177 | 0.077927 | 0.087438 | 0.041585 | 0.387097 | 0.743932 | 0.665511 | 0.178916 |
+| Adjusted Cosine | 0.048387 | 0.050419 | 0.064331 | 0.028364 | 0.325976 | 0.762963 | 0.661239 | 0.140320 |
+| Content-Based | 0.007810 | 0.007117 | 0.009491 | 0.003361 | 0.067912 | 0.088929 | **0.804398** | 0.160953 |
+| Popularity | 0.058065 | 0.048204 | 0.075781 | 0.036527 | 0.319185 | **0.792906** | 0.530929 | 0.010060 |
+| Matrix Factorization (SVD) | **0.085229** | **0.093985** | **0.116051** | **0.058010** | **0.480475** | 0.748850 | 0.604325 | 0.077294 |
 
 Nhận xét:
-- Hybrid tinh chỉnh đạt kết quả cao nhất ở Precision@10, Recall@10, NDCG@10, MAP@10 và Hit Rate@10 trong lần đánh giá này.
-- Collaborative Filtering là phương pháp đứng kế tiếp ở các chỉ số xếp hạng chính, cho thấy tín hiệu tương tác cộng đồng có ích cho dữ liệu MovieLens.
-- Hybrid mặc định có Catalog Coverage cao nhất (0.207247), tức bao phủ nhiều phim khác nhau hơn các phương pháp còn lại trong lần chạy này.
-- Popularity có kết quả xếp hạng khá nhưng độ phủ thấp (0.010060), phản ánh danh sách gợi ý tập trung vào nhóm phim phổ biến.
-- Content-Based đơn lẻ có kết quả thấp trong cấu hình hiện tại. Cần cân nhắc độ thưa của tags và việc nội dung phim trong dữ liệu chỉ có thể loại cùng tags.
-
-Bảng số liệu hiện có là kết quả của lần đánh giá trước khi bổ sung SVD. Workflow Train model artifacts sẽ sinh lại reports/evaluation_latest_small.json với hàng SVD và hai chỉ số Diversity@10, Novelty@10; không tự điền số liệu SVD trước khi có kết quả chạy thực tế. Các số liệu là kết quả của một lần chạy temporal holdout cụ thể, không phải bằng chứng rằng một thuật toán luôn tốt nhất trên mọi tập dữ liệu hoặc mọi nhóm người dùng. Các kết quả chi tiết, gồm validation và cold-start, được lưu trong reports/evaluation_latest_small.json.
+- SVD đạt Precision@10, Recall@10, NDCG@10, MAP@10 và Hit Rate@10 cao nhất trong bảy phương pháp ở lần đánh giá này. Kết quả cho thấy yếu tố tiềm ẩn học được từ ma trận đánh giá có ích với bài toán xếp hạng Top-N của tập MovieLens này.
+- SVD có Catalog Coverage 0.077294, thấp hơn Hybrid và Collaborative; độ chính xác cao không đồng nghĩa bao phủ được nhiều phim.
+- Hybrid mặc định có Catalog Coverage cao nhất (0.207247), còn Hybrid tinh chỉnh đạt chất lượng xếp hạng tốt hơn Hybrid mặc định nhưng thấp hơn SVD trong lần chạy này.
+- Popularity có Diversity@10 cao (0.792906) nhưng Catalog Coverage rất thấp (0.010060): danh sách của từng người khá khác nhau về thể loại nhưng tập hợp toàn hệ thống vẫn tập trung vào một nhóm nhỏ phim phổ biến.
+- Content-Based có Novelty@10 cao nhất (0.804398) nhưng các chỉ số xếp hạng thấp. Novelty cao tự nó không chứng minh gợi ý hữu ích; cần đọc cùng Precision/Recall/NDCG.
+- Các giá trị Diversity và Novelty được chuẩn hóa trong khoảng 0–1 theo định nghĩa của báo cáo. Đây là kết quả trên một lần temporal holdout, không khẳng định SVD luôn tốt nhất với mọi dữ liệu hoặc mọi người dùng. Các số liệu là kết quả của một lần chạy temporal holdout cụ thể, không phải bằng chứng rằng một thuật toán luôn tốt nhất trên mọi tập dữ liệu hoặc mọi nhóm người dùng. Các kết quả chi tiết, gồm validation và cold-start, được lưu trong reports/evaluation_latest_small.json.
 
 Không kết luận phương pháp tốt nhất chỉ dựa trên một chỉ số. Cần xem đồng thời chất lượng xếp hạng, khả năng tìm thấy phim phù hợp và độ phủ danh mục.
+
+## 4.5 Kiểm tra định tính trên 10 phim
+
+Workflow chọn 10 phim đầu vào phổ biến, trải trên nhiều nhóm thể loại, sau đó lấy Top 10 gợi ý cho từng phim. Với từng cặp phim đầu vào – gợi ý, hệ thống ghi nhận thể loại chung và số người dùng MovieLens cùng đánh giá cả hai phim.
+
+| Phim đầu vào | Lượt đánh giá đầu vào | Số gợi ý cùng thể loại | Số người đánh giá chung (min–max) | Seed ít dữ liệu |
+|---|---:|---:|---:|---|
+| Forrest Gump (1994) | 300 | 8/10 | 92–194 | Không |
+| The Shawshank Redemption (1994) | 278 | 10/10 | 85–194 | Không |
+| Pulp Fiction (1994) | 269 | 10/10 | 70–188 | Không |
+| The Matrix (1999) | 257 | 10/10 | 89–166 | Không |
+| The Silence of the Lambs (1991) | 246 | 9/10 | 108–183 | Không |
+| Star Wars: Episode IV – A New Hope (1977) | 233 | 10/10 | 86–171 | Không |
+| Toy Story (1995) | 196 | 10/10 | 68–108 | Không |
+| Apollo 13 (1995) | 185 | 9/10 | 65–144 | Không |
+| The Usual Suspects (1995) | 178 | 10/10 | 77–133 | Không |
+| Aladdin (1992) | 168 | 10/10 | 49–119 | Không |
+
+Nhận xét:
+- 96/100 kết quả gợi ý trong mẫu có ít nhất một thể loại chung với phim đầu vào. Đây là dấu hiệu phù hợp về mặt thể loại, nhưng không thay thế đánh giá của người xem về cốt truyện hoặc chất lượng phim.
+- Số người đánh giá chung thay đổi theo cặp phim; trong mẫu dao động từ 49 đến 194. Chỉ số này cho biết mức độ hỗ trợ của dữ liệu cộng đồng, không phải điểm tương đồng chuẩn hóa.
+- Có hiện tượng tập trung phần tiếp theo/franchise ở một số trường hợp: với Star Wars: Episode IV, Top 10 có các tập V, VI và I; với Toy Story có Toy Story 2. Điều này hợp lý với tương đồng franchise nhưng có thể làm giảm tính đa dạng nếu mục tiêu là khám phá phim mới.
+- Cả 10 phim đầu vào đều có ít nhất 168 lượt đánh giá, nên mẫu này chưa kiểm tra được tình huống phim đầu vào ít dữ liệu. Cần chạy thêm một stress test riêng với nhóm phim có dưới 10 hoặc dưới 20 ratings trước khi kết luận về cold-start.
+- Chỉ số cùng thể loại được tính bằng giao của tập genres; hệ thống hiện chưa có metadata franchise/sequel/remake chuyên biệt nên nhận diện phần tiếp theo trong nhận xét này là kiểm tra thủ công.
 
 ## 5. So sánh trực quan trên website
 
