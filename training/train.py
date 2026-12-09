@@ -11,6 +11,7 @@ from .adjusted import adjusted_similarity
 import numpy as np
 import pandas as pd
 from scipy.sparse import csr_matrix
+from sklearn.decomposition import TruncatedSVD
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.neighbors import NearestNeighbors
 
@@ -144,6 +145,13 @@ def main(
         dtype=np.float32,
     )
 
+    # Matrix Factorization: learn compact latent user/movie representations.
+    # The sparse ratings matrix is factorized without densifying the full catalog.
+    svd_components = min(32, max(1, min(user_item.shape) - 1))
+    svd = TruncatedSVD(n_components=svd_components, n_iter=7, random_state=42)
+    svd_user_factors = svd.fit_transform(user_item).astype(np.float32)
+    svd_item_factors = svd.components_.T.astype(np.float32)
+
     # Content-based representation from genres and user-applied tags.
     tag_text = tags.groupby("movieId")["tag"].apply(
         lambda values: " ".join(str(value) for value in values)
@@ -166,6 +174,9 @@ def main(
         "movies": movies,
         "user_item": user_item,
         "item_similarity": item_similarity,
+        "svd_user_factors": svd_user_factors,
+        "svd_item_factors": svd_item_factors,
+        "svd_components": int(svd_components),
         "adjusted_similarity": adjusted_similarity(user_item),
         "content_features": content_features,
         "movie_to_idx": movie_to_idx,
@@ -194,6 +205,7 @@ def main(
         "rating_scale": "0.5 to 5.0",
         "models": [
             "Item-based Collaborative Filtering",
+            "Matrix Factorization (TruncatedSVD)",
             "TF-IDF Content-Based Filtering",
             "Hybrid Recommendation",
         ],
