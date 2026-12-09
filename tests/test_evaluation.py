@@ -68,3 +68,15 @@ def test_evaluation_can_apply_earlier_tag_cutoff_than_training_max():
     })
     filtered = filter_tags_to_training_window(tags, ratings, cutoff_timestamp=175)
     assert filtered["tag"].tolist() == ["before_holdout"]
+
+
+def test_ranking_metrics_diversity_and_novelty():
+    genres = {1: {"Action"}, 2: {"Action"}, 3: {"Drama"}}
+    popularity = {1: 100, 2: 80, 3: 1}
+    common = ranking_metrics([1, 2], {1}, k=2, genre_lookup=genres,
+                             popularity_counts=popularity)
+    diverse = ranking_metrics([1, 3], {1}, k=2, genre_lookup=genres,
+                              popularity_counts=popularity)
+    assert common["diversity"] == pytest.approx(0.0)
+    assert diverse["diversity"] == pytest.approx(1.0)
+    assert diverse["novelty"] > common["novelty"]
