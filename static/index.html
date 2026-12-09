@@ -1043,59 +1043,150 @@ $("quickTasteSave").onclick = async () => {
 };
 
 let evaluationLoaded = false;
+function evaluationSvg(tag, attrs = {}, parent) {
+ const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
+ for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, String(value));
+ if (parent) parent.append(node);
+ return node;
+}
+function evaluationText(parent, x, y, value, className = "") {
+ const node = evaluationSvg("text", {x, y, class: className}, parent);
+ node.textContent = value;
+ return node;
+}
+function horizontalEvaluationChart(title, methods, series, maxValue) {
+ const figure = document.createElement("section");
+ figure.className = "evaluation-chart-card";
+ const heading = document.createElement("h3");
+ heading.textContent = title;
+ figure.append(heading);
+ const width = 920, left = 220, plotWidth = 620, top = 34, rowHeight = series.length === 1 ? 37 : 48;
+ const height = top + methods.length * rowHeight + 30;
+ const svg = evaluationSvg("svg", {viewBox: `0 0 ${width} ${height}`, role: "img", "aria-label": title, class: "evaluation-svg"});
+ const safeMax = maxValue || 1;
+ for (let tick = 0; tick <= 4; tick++) {
+  const x = left + plotWidth * tick / 4;
+  evaluationSvg("line", {x1:x,y1:top-12,x2:x,y2:height-24,class:"chart-gridline"}, svg);
+  evaluationText(svg,x,height-7,(safeMax*tick/4*100).toFixed(1)+"%","chart-axis-label");
+ }
+ methods.forEach((method,index) => {
+  const y = top + index * rowHeight;
+  evaluationText(svg,8,y + (series.length * 13)/2 + 3,methodLabels[method] || method,"chart-method-label");
+  series.forEach((item,seriesIndex) => {
+   const value = Number(item.get(method));
+   if (!Number.isFinite(value)) return;
+   const barY = y + seriesIndex * 13;
+   const barWidth = Math.max(0,Math.min(plotWidth,value/safeMax*plotWidth));
+   evaluationSvg("rect",{x:left,y:barY,width:barWidth,height:9,rx:4,class:"chart-bar chart-series-"+seriesIndex},svg);
+   evaluationText(svg,Math.min(left+plotWidth+5,left+barWidth+6),barY+8,(value*100).toFixed(2)+"%","chart-value-label");
+  });
+ });
+ figure.append(svg);
+ if (series.length > 1) {
+  const legend = document.createElement("div");
+  legend.className = "evaluation-legend";
+  series.forEach((item,index) => {
+   const entry = document.createElement("span");
+   entry.className = "chart-legend-item chart-series-"+index;
+   entry.textContent = item.label;
+   legend.append(entry);
+  });
+  figure.append(legend);
+ }
+ return figure;
+}
+function coldStartEvaluationChart(cold) {
+ const figure = document.createElement("section");
+ figure.className = "evaluation-chart-card";
+ const heading = document.createElement("h3");
+ heading.textContent = "4. Hiệu quả Cold-start theo số phim khởi tạo";
+ figure.append(heading);
+ const series = [
+  {key:"ndcg_at_10",label:"NDCG@10"},
+  {key:"precision_at_10",label:"Precision@10"},
+  {key:"recall_at_10",label:"Recall@10"}
+ ];
+ const keys = ["up_to_1","up_to_3","up_to_5"];
+ const labels = ["Tối đa 1 phim","Tối đa 3 phim","Tối đa 5 phim"];
+ const width=920,height=310,left=85,right=35,top=25,bottom=58,plotWidth=width-left-right,plotHeight=height-top-bottom;
+ const maxValue=Math.max(.1,...series.flatMap(s=>keys.map(k=>Number(cold[k]?.[s.key]||0))))*1.12;
+ const svg=evaluationSvg("svg",{viewBox:`0 0 ${width} ${height}`,role:"img","aria-label":"Biểu đồ Cold-start theo số phim khởi tạo",class:"evaluation-svg"});
+ for(let tick=0;tick<=4;tick++){
+  const y=top+plotHeight*(1-tick/4);
+  evaluationSvg("line",{x1:left,y1:y,x2:width-right,y2:y,class:"chart-gridline"},svg);
+  evaluationText(svg,left-10,y+4,(maxValue*tick/4*100).toFixed(1)+"%","chart-axis-label").setAttribute("text-anchor","end");
+ }
+ const xFor=i=>left+plotWidth*i/(keys.length-1);
+ keys.forEach((key,i)=>evaluationText(svg,xFor(i),height-25,labels[i],"chart-axis-label").setAttribute("text-anchor","middle"));
+ series.forEach((item,index)=>{
+  const points=keys.map((key,i)=>[xFor(i),top+plotHeight*(1-Number(cold[key]?.[item.key]||0)/maxValue)]);
+  evaluationSvg("polyline",{points:points.map(p=>p.join(",")).join(" "),fill:"none",class:"chart-line chart-series-"+index},svg);
+  points.forEach(([x,y],i)=>{
+   evaluationSvg("circle",{cx:x,cy:y,r:5,class:"chart-point chart-series-"+index},svg);
+   evaluationText(svg,x,y-10,(Number(cold[key]?.[item.key]||0)*100).toFixed(2)+"%","chart-value-label").setAttribute("text-anchor","middle");
+  });
+ });
+ figure.append(svg);
+ const legend=document.createElement("div");legend.className="evaluation-legend";
+ series.forEach((item,index)=>{const entry=document.createElement("span");entry.className="chart-legend-item chart-series-"+index;entry.textContent=item.label;legend.append(entry);});
+ figure.append(legend);
+ return figure;
+}
 async function loadEvaluation() {
  if (evaluationLoaded) return;
  const status = $("evaluationStatus");
  status.textContent = "Đang tải số liệu đánh giá…";
  try {
   const report = await api("/api/evaluation");
+  const methods = ["hybrid","hybrid_tuned","collaborative","adjusted","content","popularity","svd"].filter(key => report.metrics?.[key]);
+  if (!methods.length) throw new Error("Báo cáo chưa có dữ liệu so sánh mô hình.");
+  const metric = key => method => Number(report.metrics[method]?.[key]);
+  const maxFor = key => Math.max(...methods.map(method=>metric(key)(method)))*1.12;
+  const charts = document.createElement("div");
+  charts.className = "evaluation-chart-grid";
+  charts.append(
+   horizontalEvaluationChart("1. So sánh NDCG@10 giữa 7 mô hình",methods,[{label:"NDCG@10",get:metric("ndcg_at_10")}],maxFor("ndcg_at_10")),
+   horizontalEvaluationChart("2. So sánh Precision@10 và Recall@10",methods,[{label:"Precision@10",get:metric("precision_at_10")},{label:"Recall@10",get:metric("recall_at_10")}],maxFor("recall_at_10")),
+   horizontalEvaluationChart("3. Độ phủ, đa dạng và Novelty",methods,[
+    {label:"Catalog Coverage",get:metric("catalog_coverage")},
+    {label:"Diversity@10",get:metric("diversity_at_10")},
+    {label:"Novelty@10",get:metric("novelty_at_10")}
+   ],1),
+   coldStartEvaluationChart(report.cold_start_metrics_by_seed_limit || {})
+  );
   const table = document.createElement("table");
   const headers = table.createTHead().insertRow();
   for (const label of ["Phương pháp", "NDCG@10", "Recall@10", "Precision@10", "MAP@10", "Hit Rate@10", "Độ phủ", "Đa dạng", "Novelty"]) {
-   const cell = document.createElement("th");
-   cell.scope = "col";
-   cell.textContent = label;
-   headers.append(cell);
+   const cell = document.createElement("th"); cell.scope = "col"; cell.textContent = label; headers.append(cell);
   }
   const body = table.createTBody();
-  for (const [method, scores] of Object.entries(report.metrics)) {
-   const row = body.insertRow();
-   row.insertCell().textContent = methodLabels[method] || method;
-   for (const metric of ["ndcg_at_10", "recall_at_10", "precision_at_10", "map_at_10", "hit_rate_at_10", "catalog_coverage", "diversity_at_10", "novelty_at_10"]) {
-    row.insertCell().textContent = Number(scores[metric]).toLocaleString("vi-VN", {style:"percent", maximumFractionDigits:2});
+  for (const method of methods) {
+   const scores=report.metrics[method],row=body.insertRow();
+   row.insertCell().textContent=methodLabels[method]||method;
+   for(const key of ["ndcg_at_10","recall_at_10","precision_at_10","map_at_10","hit_rate_at_10","catalog_coverage","diversity_at_10","novelty_at_10"]){
+    row.insertCell().textContent=Number(scores[key]).toLocaleString("vi-VN",{style:"percent",maximumFractionDigits:2});
    }
   }
-  const chart = document.createElement("div");
-  chart.className = "model-metric-bars";
-  const metricChoice = document.createElement("select");
-  metricChoice.setAttribute("aria-label", "Chỉ số trên biểu đồ");
-  for (const [value, label] of [["ndcg_at_10", "NDCG@10"], ["recall_at_10", "Recall@10"], ["catalog_coverage", "Độ phủ danh mục"], ["diversity_at_10", "Đa dạng thể loại"], ["novelty_at_10", "Novelty"]]) {
-   metricChoice.add(new Option(label, value));
-  }
-  const chartRows = document.createElement("div");
-  function drawMetrics() {
-   const metric = metricChoice.value;
-   const max = Math.max(...Object.values(report.metrics).map(row => row[metric]));
+  const chart=document.createElement("div");chart.className="model-metric-bars";
+  const metricChoice=document.createElement("select");metricChoice.setAttribute("aria-label","Chỉ số trên biểu đồ chi tiết");
+  for(const [value,label] of [["ndcg_at_10","NDCG@10"],["recall_at_10","Recall@10"],["catalog_coverage","Độ phủ danh mục"],["diversity_at_10","Đa dạng thể loại"],["novelty_at_10","Novelty"]])metricChoice.add(new Option(label,value));
+  const chartRows=document.createElement("div");
+  function drawMetrics(){
+   const key=metricChoice.value,max=Math.max(...methods.map(method=>Number(report.metrics[method][key])||0));
    chartRows.replaceChildren();
-   for (const [method, scores] of Object.entries(report.metrics)) {
-    const label = document.createElement("label");
-    const meter = document.createElement("meter");
-    meter.max = max || 1;
-    meter.value = scores[metric];
-    label.append(methodLabels[method] || method, meter, scores[metric].toFixed(4));
+   for(const method of methods){
+    const scores=report.metrics[method],label=document.createElement("label"),meter=document.createElement("meter");
+    meter.max=max||1;meter.value=Number(scores[key])||0;
+    label.append(methodLabels[method]||method,meter,(Number(scores[key])*100).toFixed(2)+"%");
     chartRows.append(label);
    }
   }
-  metricChoice.onchange = drawMetrics;
-  drawMetrics();
-  chart.append(metricChoice, chartRows);
-  $("evaluationResults").replaceChildren(chart, table);
-  status.textContent = report.dataset + " · " + report.users_evaluated + " người dùng · " +
-   (report.test_holdout_fraction * 100) + "% tương tác mới nhất để kiểm tra · Phim phù hợp khi được chấm từ 4/5.";
-  evaluationLoaded = true;
- } catch (error) { status.textContent = error.message; }
+  metricChoice.onchange=drawMetrics;drawMetrics();chart.append(metricChoice,chartRows);
+  $("evaluationResults").replaceChildren(charts,chart,table);
+  status.textContent=report.dataset+" · "+report.users_evaluated+" người dùng · "+(report.test_holdout_fraction*100)+"% tương tác mới nhất để kiểm tra · Phim phù hợp khi được chấm từ 4/5.";
+  evaluationLoaded=true;
+ } catch(error){status.textContent="Chưa tải được báo cáo đánh giá: "+error.message;}
 }
-
 const taste = moviePicker($("tasteMovies"), "Phim yêu thích");
 const tasteStorageKey = "da4-taste-profile";
 let savedTaste = {movies: [], genres: []};
