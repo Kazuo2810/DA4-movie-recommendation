@@ -1123,7 +1123,7 @@ function coldStartEvaluationChart(cold) {
   evaluationSvg("polyline",{points:points.map(p=>p.join(",")).join(" "),fill:"none",class:"chart-line chart-series-"+index},svg);
   points.forEach(([x,y],i)=>{
    evaluationSvg("circle",{cx:x,cy:y,r:5,class:"chart-point chart-series-"+index},svg);
-   evaluationText(svg,x,y-10,(Number(cold[key]?.[item.key]||0)*100).toFixed(2)+"%","chart-value-label").setAttribute("text-anchor","middle");
+   evaluationText(svg,x,y-10,(Number(cold[keys[i]]?.[item.key]||0)*100).toFixed(2)+"%","chart-value-label").setAttribute("text-anchor","middle");
   });
  });
  figure.append(svg);
