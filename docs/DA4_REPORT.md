@@ -49,6 +49,10 @@ DA4 bổ sung phân rã ma trận user–item bằng TruncatedSVD. Ma trận đ�
 
 Hệ thống thử các trọng số Collaborative Filtering 0.35, 0.55, 0.70 và 0.85 trên tập validation. Cấu hình có NDCG@10 cao nhất trên validation được chọn. Trọng số đã chọn được lưu vào model artifact để Model API sử dụng cùng cấu hình với kết quả đánh giá. Tập test không tham gia chọn trọng số.
 
+### 3.8 Cá nhân hóa theo tài khoản CineMatch
+
+Khi đăng nhập, Web lấy phản hồi riêng của tài khoản từ bảng `movie_preferences` và phim đã lưu từ `movie_favorites`. Các phim được chấm từ 3 sao trở lên có thể làm tín hiệu sở thích với trọng số theo số sao; phim đã xem, bị ẩn hoặc được chấm 1–2 sao bị loại khỏi danh sách gợi ý. Tối đa năm phim được dùng làm seed cho hồ sơ. Người dùng có thể chọn Hybrid, Hybrid tinh chỉnh, Adjusted Cosine hoặc SVD để tạo danh sách đề xuất từ hồ sơ đó. Định danh tài khoản được ánh xạ qua Shared Auth sang `da4_users`; phản hồi của tài khoản không được trộn vào ratings MovieLens dùng để huấn luyện và đánh giá.
+
 ## 4. Thiết kế thực nghiệm
 
 ### 4.1 Chia dữ liệu theo thời gian
