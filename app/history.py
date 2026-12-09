@@ -13,7 +13,9 @@ router = APIRouter(prefix="/api/history", tags=["History"])
 
 class HistoryEntry(BaseModel):
     event_id: UUID
-    type: Literal["search", "movie", "user", "favorites", "selection"]
+    type: Literal["search", "movie", "user", "favorites", "selection", "group"]
+    strategy: Literal["average", "balanced"] | None = None
+    members: list[list[int]] | None = Field(default=None, max_length=5)
     method: Literal["hybrid", "adjusted", "hybrid_tuned"] | None = None
     label: str = Field(min_length=1, max_length=300)
     items: list[dict] = Field(max_length=50)
