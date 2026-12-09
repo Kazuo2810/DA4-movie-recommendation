@@ -236,3 +236,29 @@ body {
  font-size: .7rem;
  padding: .3rem .4rem;
 }
+
+
+/* Four evidence-based evaluation charts */
+.evaluation-chart-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.85rem; margin:.8rem 0 1rem; }
+.evaluation-chart-card { min-width:0; border:1px solid var(--line); border-radius:.75rem; background:var(--panel); padding:.85rem; overflow:hidden; }
+.evaluation-chart-card h3 { font-size:.96rem; margin:0 0 .55rem; }
+.evaluation-svg { display:block; width:100%; height:auto; overflow:visible; }
+.chart-gridline { stroke:var(--line); stroke-width:1; stroke-dasharray:3 4; }
+.chart-axis-label,.chart-method-label,.chart-value-label { fill:var(--muted); font-family:inherit; font-size:12px; }
+.chart-method-label { fill:var(--text); font-size:12px; }
+.chart-value-label { font-size:11px; }
+.chart-bar { fill:var(--primary); opacity:.86; }
+.chart-series-1.chart-bar { fill:#259b91; }
+.chart-series-2.chart-bar { fill:#d18a35; }
+.chart-line { stroke:var(--primary); stroke-width:3; }
+.chart-line.chart-series-1 { stroke:#259b91; }
+.chart-line.chart-series-2 { stroke:#d18a35; }
+.chart-point { fill:var(--primary); stroke:var(--panel); stroke-width:2; }
+.chart-point.chart-series-1 { fill:#259b91; }
+.chart-point.chart-series-2 { fill:#d18a35; }
+.evaluation-legend { display:flex; flex-wrap:wrap; gap:.8rem; margin-top:.45rem; color:var(--muted); font-size:.76rem; }
+.chart-legend-item::before { content:""; display:inline-block; width:.65rem; height:.65rem; border-radius:2px; background:var(--primary); margin-right:.35rem; }
+.chart-legend-item.chart-series-1::before { background:#259b91; }
+.chart-legend-item.chart-series-2::before { background:#d18a35; }
+@media(max-width:900px) { .evaluation-chart-grid { grid-template-columns:1fr; } }
+@media(max-width:560px) { .chart-axis-label,.chart-method-label { font-size:10px; } .chart-value-label { font-size:9px; } .evaluation-chart-card { padding:.55rem; } }
