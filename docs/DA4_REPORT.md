@@ -34,14 +34,18 @@ Popularity là baseline không cá nhân hóa. Phim được xếp theo số lư
 
 ### 3.5 Hybrid Recommendation
 
-DA4 có hai luồng Hybrid phục vụ hai kiểu đầu vào:
+DA4 có hai luồng Hybrid phục vụ hai kiểu đầu vào, đồng thời bổ sung Matrix Factorization (TruncatedSVD) như một phương pháp latent-factor độc lập:
 
 - Gợi ý theo hồ sơ MovieLens: 65% Collaborative Filtering, 25% Content-Based và 10% Popularity.
 - Gợi ý từ phim yêu thích: mặc định 55% Collaborative Filtering và 45% Content-Based.
 
 Các điểm thành phần được chuẩn hóa trước khi kết hợp.
 
-### 3.6 Hybrid tinh chỉnh
+### 3.6 Matrix Factorization (TruncatedSVD)
+
+DA4 bổ sung phân rã ma trận user–item bằng TruncatedSVD. Ma trận đánh giá thưa được ánh xạ sang không gian yếu tố tiềm ẩn; vector phim được tổng hợp theo trọng số của các phim người dùng yêu thích để xếp hạng ứng viên. Số chiều tối đa là 32, random_state cố định để tăng khả năng tái lập. Phương pháp này bổ sung góc nhìn latent factors, khác với cosine similarity trực tiếp trên vector rating.
+
+### 3.7 Hybrid tinh chỉnh
 
 Hệ thống thử các trọng số Collaborative Filtering 0.35, 0.55, 0.70 và 0.85 trên tập validation. Cấu hình có NDCG@10 cao nhất trên validation được chọn. Trọng số đã chọn được lưu vào model artifact để Model API sử dụng cùng cấu hình với kết quả đánh giá. Tập test không tham gia chọn trọng số.
 
@@ -65,8 +69,10 @@ Tags là dữ liệu có timestamp và có thể được tạo sau các lượt
 - MAP@10: trung bình độ chính xác tại các vị trí có phim phù hợp.
 - Hit Rate@10: tỷ lệ người dùng có ít nhất một phim phù hợp trong Top 10.
 - Catalog Coverage: tỷ lệ phim trong toàn bộ danh mục được xuất hiện trong các danh sách đề xuất.
+- Intra-list Diversity@10: khoảng cách Jaccard trung bình giữa các tập thể loại của từng cặp phim trong Top 10; giá trị cao hơn thể hiện danh sách đa dạng thể loại hơn.
+- Novelty@10: self-information chuẩn hóa theo tần suất rating của phim; phim ít phổ biến đóng góp novelty cao hơn.
 
-Các chỉ số được tính theo từng người dùng rồi lấy trung bình. Catalog Coverage được tính trên tập hợp phim được đề xuất bởi toàn bộ người dùng đánh giá.
+Các chỉ số xếp hạng, Diversity và Novelty được tính theo từng người dùng rồi lấy trung bình. Catalog Coverage được tính trên tập hợp phim được đề xuất bởi toàn bộ người dùng đánh giá.
 
 ### 4.4 Kết quả thực nghiệm
 
@@ -88,13 +94,13 @@ Nhận xét:
 - Popularity có kết quả xếp hạng khá nhưng độ phủ thấp (0.010060), phản ánh danh sách gợi ý tập trung vào nhóm phim phổ biến.
 - Content-Based đơn lẻ có kết quả thấp trong cấu hình hiện tại. Cần cân nhắc độ thưa của tags và việc nội dung phim trong dữ liệu chỉ có thể loại cùng tags.
 
-Các số liệu là kết quả của một lần chạy temporal holdout cụ thể, không phải bằng chứng rằng một thuật toán luôn tốt nhất trên mọi tập dữ liệu hoặc mọi nhóm người dùng. Các kết quả chi tiết, gồm validation và cold-start, được lưu trong reports/evaluation_latest_small.json.
+Bảng số liệu hiện có là kết quả của lần đánh giá trước khi bổ sung SVD. Workflow Train model artifacts sẽ sinh lại reports/evaluation_latest_small.json với hàng SVD và hai chỉ số Diversity@10, Novelty@10; không tự điền số liệu SVD trước khi có kết quả chạy thực tế. Các số liệu là kết quả của một lần chạy temporal holdout cụ thể, không phải bằng chứng rằng một thuật toán luôn tốt nhất trên mọi tập dữ liệu hoặc mọi nhóm người dùng. Các kết quả chi tiết, gồm validation và cold-start, được lưu trong reports/evaluation_latest_small.json.
 
 Không kết luận phương pháp tốt nhất chỉ dựa trên một chỉ số. Cần xem đồng thời chất lượng xếp hạng, khả năng tìm thấy phim phù hợp và độ phủ danh mục.
 
 ## 5. So sánh trực quan trên website
 
-Chức năng So sánh thuật toán sử dụng cùng một phim đầu vào để tạo sáu danh sách Top 10: Collaborative Filtering, Content-Based, Adjusted Cosine, Popularity, Hybrid mặc định và Hybrid tinh chỉnh. Giao diện đánh dấu các phim xuất hiện ở nhiều danh sách để người dùng quan sát mức độ trùng lặp.
+Chức năng So sánh thuật toán sử dụng cùng một phim đầu vào để tạo bảy danh sách Top 10: Collaborative Filtering, Content-Based, Adjusted Cosine, Matrix Factorization (SVD), Popularity, Hybrid mặc định và Hybrid tinh chỉnh. Giao diện đánh dấu các phim xuất hiện ở nhiều danh sách để người dùng quan sát mức độ trùng lặp.
 
 Đây là phép so sánh danh sách gợi ý cho một phim cụ thể; nó không thay thế đánh giá ngoại tuyến trên nhiều người dùng và tập test.
 
