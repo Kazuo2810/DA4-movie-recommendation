@@ -69,7 +69,18 @@ async def model_request(path, *, method="GET", params=None, payload=None):
 
 
 @app.get("/api/evaluation")
-def evaluation():
+async def evaluation():
+    report_url = os.getenv("DA4_EVALUATION_URL", "").strip()
+    if report_url:
+        try:
+            response = await app.state.model_client.get(report_url)
+            response.raise_for_status()
+            report = response.json()
+            if not isinstance(report, dict) or not isinstance(report.get("metrics"), dict):
+                raise ValueError("Invalid evaluation report")
+            return report
+        except (httpx.HTTPError, ValueError) as exc:
+            raise HTTPException(503, "Chưa tải được báo cáo đánh giá của phiên bản mô hình hiện tại.") from exc
     return json.loads((ROOT / "reports" / "evaluation_latest_small.json").read_text(encoding="utf-8"))
 
 
