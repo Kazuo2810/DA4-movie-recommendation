@@ -25,6 +25,8 @@ class MovieRecommender:
         self.user_item: csr_matrix = data["user_item"]
         self.item_raters = self.user_item.tocsc()
         self.item_similarity: csr_matrix = data["item_similarity"]
+        self.svd_user_factors = data.get("svd_user_factors")
+        self.svd_item_factors = data.get("svd_item_factors")
         self.adjusted_similarity = data.get("adjusted_similarity")
         self.search_titles = self.movies["title"].str.lower()
         self.fuzzy_titles = self.search_titles.map(lambda title: re.sub(r"\s*\(\d{4}\)$", "", title))
@@ -75,7 +77,7 @@ class MovieRecommender:
             "users": int(len(self.user_to_idx)),
             "ratings": int(self.user_item.nnz),
             "mean_rating": round(float(self.mean_rating), 2),
-            "model": "Hybrid: Item-based Collaborative Filtering + TF-IDF Content",
+            "model": "SVD Matrix Factorization + Item-CF + TF-IDF Hybrid",
         }
 
     def search(self, query: str, limit: int = 12):
@@ -157,6 +159,10 @@ class MovieRecommender:
         if method == "adjusted" and self.adjusted_similarity is None:
             raise ValueError("Phiên bản mô hình hiện tại chưa có Adjusted Cosine.")
         seeds = [self.movie_to_idx[mid] for mid in seed_ids]
+        factors = np.asarray([(weights or {}).get(mid, 3) for mid in seed_ids], dtype=float)
+        if len(factors):
+            factors /= factors.sum()
+        matrix = None
         if not seeds:
             if method == "adjusted":
                 return []
@@ -165,9 +171,14 @@ class MovieRecommender:
         elif method == "popularity":
             scores = self._popularity_rank_scores()
             collaborative = content = np.zeros_like(scores)
+        elif method == "svd":
+            if self.svd_item_factors is None:
+                raise ValueError("Artifact hiện tại chưa có mô hình Matrix Factorization SVD. Hãy huấn luyện và phát hành artifact mới.")
+            latent_profile = factors @ np.asarray(self.svd_item_factors)[seeds]
+            collaborative = self._normalize(np.asarray(self.svd_item_factors) @ latent_profile)
+            content = np.zeros_like(collaborative)
+            scores = collaborative
         else:
-            factors = np.asarray([(weights or {}).get(mid, 3) for mid in seed_ids], dtype=float)
-            factors /= factors.sum()
             profile_weights = csr_matrix(factors.reshape(1, -1))
             matrix = self.adjusted_similarity if method == "adjusted" else self.item_similarity
             collaborative = self._normalize((profile_weights @ matrix[seeds]).toarray().ravel())
@@ -188,7 +199,7 @@ class MovieRecommender:
             ratings = self.movies["average_rating"].to_numpy()
             scores = self._normalize((counts * ratings + 10 * self.mean_rating) / (counts + 10))
         ranked = [idx for idx in np.argsort(-scores, kind="stable")
-                  if idx not in blocked and (method == "hybrid" or scores[idx] > 0)]
+                  if idx not in blocked and (method in {"hybrid", "svd"} or scores[idx] > 0)]
         policy = diversity or ("balanced" if explore else "near")
         if policy != "near":
             relevance_weight = 0.7 if policy == "balanced" else 0.45
@@ -199,7 +210,9 @@ class MovieRecommender:
             movie = self._movie_payload(self.movies.iloc[index])
             movie["recommendation_score"] = round(float(scores[index]), 4)
             reasons = []
-            if collaborative[index] > 0 and method != "content":
+            if method == "svd":
+                reasons.append("Điểm gợi ý được suy ra từ các yếu tố tiềm ẩn SVD")
+            elif collaborative[index] > 0 and method != "content":
                 reasons.append(
                     "Có tương đồng Adjusted Cosine sau khi điều chỉnh điểm người dùng"
                     if method == "adjusted" else "Có mẫu đánh giá tương tự phim bạn chọn"
@@ -211,7 +224,7 @@ class MovieRecommender:
             if fallback:
                 reasons.append("Xếp theo điểm đánh giá có tính đến số lượt chấm")
             movie["reasons"] = reasons
-            if explain and seeds and not fallback and method != "popularity":
+            if explain and seeds and not fallback and method not in {"popularity", "svd"}:
                 movie["explanation"] = self._explain(
                     index, seeds, factors, matrix, method, collaborative_weight
                 )
