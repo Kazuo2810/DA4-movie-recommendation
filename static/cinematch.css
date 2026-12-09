@@ -212,3 +212,27 @@ body {
 }
 .movie-suggestions [role="option"] { padding: .42rem .6rem; border-radius: .4rem; cursor: pointer; overflow-wrap: anywhere; }
 .movie-suggestions [role="option"]:hover, .movie-suggestions [aria-selected="true"] { background: var(--hover); }
+
+
+/* Compact cards in the personal favorites library */
+#collectionResults.cards {
+ grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.5rem), 10rem));
+ gap: .55rem;
+ align-items: start;
+}
+#collectionResults .movie {
+ padding: .45rem;
+}
+#collectionResults .movie-poster {
+ aspect-ratio: 2 / 3;
+ max-height: 11.5rem;
+ margin-bottom: .4rem;
+}
+#collectionResults .movie h3 {
+ font-size: .78rem;
+ line-height: 1.3;
+}
+#collectionResults .movie button {
+ font-size: .7rem;
+ padding: .3rem .4rem;
+}
