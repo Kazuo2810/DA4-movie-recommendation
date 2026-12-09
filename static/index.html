@@ -70,10 +70,10 @@
  <div id="compareOutput" class="comparison-methods"></div>
 </section>
 <section class="panel" id="collectionPage" hidden>
- <h2>Phim muốn xem và bộ sưu tập</h2>
- <p data-guest-only><a href="/oauth/login">Đăng nhập</a> để đồng bộ bộ sưu tập.</p>
+ <h2>Phim yêu thích</h2>
+ <p data-guest-only><a href="/oauth/login">Đăng nhập</a> để xem và đồng bộ danh sách phim yêu thích.</p>
  <p data-account-only id="collectionStatus" role="status"></p>
- <div data-account-only id="collectionResults"></div>
+ <div data-account-only id="collectionResults" class="cards"></div>
 </section>
 <section class="panel" id="evaluationPage" hidden>
  <h2>Đánh giá gợi ý Top 10</h2>
@@ -408,6 +408,7 @@ async function updateFavorite(movie, save) {
   await loadAccountHistory();
   await loadAccountFavorites();
   status.textContent = "Đã cập nhật danh sách yêu thích.";
+  if (currentPage === "library") await loadCollections();
  } catch (error) {
   status.textContent = error.message;
  } finally {
@@ -947,46 +948,45 @@ function collectionControl(movie) {
  return details;
 }
 
-let collectionRequest = 0;
 async function loadCollections() {
- const request = ++collectionRequest;
  const root = $("collectionResults");
  const status = $("collectionStatus");
  root.replaceChildren();
  await accountRestored;
- if (!account || request !== collectionRequest) return;
- status.textContent = "Đang tải bộ sưu tập…";
+ if (!account) return;
+ status.textContent = "Đang tải phim yêu thích…";
  try {
-  const {items} = await api("/api/collections");
-  if (request !== collectionRequest) return;
-  status.textContent = items.length ? "" : "Chưa có phim lưu. Bạn có thể lưu phim từ thẻ kết quả.";
-  for (const group of items) {
-   const section = document.createElement("section");
-   const name = document.createElement("h3");
-   name.textContent = group.name;
-   section.append(name);
-   for (const movie of group.movies) {
-    const row = document.createElement("p");
-    const remove = document.createElement("button");
-    remove.className = "secondary";
-    remove.textContent = "Bỏ khỏi bộ sưu tập";
-    remove.onclick = async () => {
-     remove.disabled = true;
-     try {
-      await api("/api/collections", "DELETE", {name: group.name, movie_id: movie.movieId});
-      await loadCollections();
-     } catch (error) { status.textContent = error.message; remove.disabled = false; }
-    };
-    row.append(movie.title + " ", remove);
-    section.append(row);
-   }
-   root.append(section);
+  await loadAccountFavorites();
+  if (!accountFavorites.length) {
+   status.textContent = "Chưa có phim yêu thích. Hãy lưu phim bằng nút “Lưu yêu thích” trên thẻ kết quả.";
+   return;
+  }
+  status.textContent = "Bạn đã lưu " + accountFavorites.length + " / 5 phim yêu thích.";
+  for (const movie of accountFavorites) {
+   const card = document.createElement("article");
+   card.className = "movie";
+   const title = document.createElement("h3");
+   title.textContent = movie.title;
+   const genres = document.createElement("p");
+   genres.className = "muted";
+   genres.textContent = String(movie.genres || "").split("|").filter(Boolean).join(" · ");
+   const poster = moviePoster(movie);
+   const remove = document.createElement("button");
+   remove.type = "button";
+   remove.className = "secondary";
+   remove.textContent = "Bỏ khỏi yêu thích";
+   remove.onclick = async () => {
+    remove.disabled = true;
+    await updateFavorite(movie, false);
+    await loadCollections();
+   };
+   card.append(poster, title, genres, remove);
+   root.append(card);
   }
  } catch (error) {
-  if (request === collectionRequest) status.textContent = error.message;
+  status.textContent = "Không tải được phim yêu thích: " + error.message;
  }
 }
-
 let quickTasteLoaded = false;
 async function loadQuickTaste() {
  if (quickTasteLoaded) return;
