@@ -10,7 +10,7 @@ from typing import Annotated, Literal
 
 import httpx
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, RedirectResponse
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 from fastapi.staticfiles import StaticFiles
@@ -157,6 +157,11 @@ async def close_clients():
 @app.get("/", response_class=HTMLResponse)
 def dashboard():
     return (STATIC / "index.html").read_text(encoding="utf-8")
+
+
+@app.get("/guest", include_in_schema=False)
+def guest_page():
+    return RedirectResponse("/#discover", status_code=303)
 
 
 @app.get("/health")

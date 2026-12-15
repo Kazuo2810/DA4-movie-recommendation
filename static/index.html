@@ -42,7 +42,8 @@
   <h1 id="homeTitle">Tối nay xem phim gì?</h1>
   <p class="sub">Tìm phim hợp gu hoặc chọn một bộ phim để xem cùng bạn bè.</p>
   <div class="hero-actions">
-   <a class="hero-primary" href="#discover">Khám phá phim</a>
+   <a class="hero-primary" href="/guest" data-guest-only>Truy cập nhanh · Chế độ khách</a>
+   <a class="hero-primary" href="#discover" data-account-only>Khám phá phim</a>
    <a class="hero-secondary" href="#group">Gợi ý cho nhóm</a>
   </div>
  </div>
@@ -101,6 +102,7 @@
  <p id="groupStatus" role="status"></p>
 </section>
 <section id="discover" class="panel">
+ <p class="muted" data-guest-only>Chế độ khách · <a href="/oauth/login">Đăng nhập</a> để lưu phim và lịch sử.</p>
  <h2 id="catalogHeading">Khám phá phim</h2>
  <form class="catalog-controls" id="catalogFilters">
   <label>Thể loại<select id="catalogGenre"><option value="">Tất cả</option></select></label>
