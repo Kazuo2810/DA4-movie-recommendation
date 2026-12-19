@@ -31,6 +31,7 @@
    <button type="button" data-theme-choice="light" aria-pressed="true" aria-label="Giao diện sáng" title="Giao diện sáng"><span aria-hidden="true">☀︎</span></button>
    <button type="button" data-theme-choice="dark" aria-pressed="false" aria-label="Giao diện tối" title="Giao diện tối"><span aria-hidden="true">☾</span></button>
   </div><details id="accountMenu"><summary class="site-action" id="accountMenuLabel">Đăng nhập</summary><section class="panel account-popover"><h2>Tài khoản DA4</h2>
+<a class="site-action" id="guestEntry" href="/?guest=1">Truy cập khách</a>
 <a id="loginForm" class="site-action" href="/oauth/login">Đăng nhập bằng Shared Auth</a>
 <button id="logoutButton" type="button" class="secondary" hidden>Đăng xuất</button>
 <a id="adminLink" class="site-action" href="/admin" hidden>Quản trị</a>
@@ -191,11 +192,17 @@
 
 </div>
 <script>
+const guestMode = new URLSearchParams(location.search).get("guest") === "1";
+if (guestMode) {
+ document.querySelector('a[href="#library"]').style.display = "none";
+ document.getElementById("guestEntry").textContent = "Không lưu lịch sử · Thoát chế độ khách";
+ document.getElementById("guestEntry").href = "/";
+}
 const $=id=>document.getElementById(id);
 async function api(path, method = "GET", body, signal) {
  const headers = method === "GET" ? {} : {"X-DA4-Request": "1"};
  if (body !== undefined) headers["Content-Type"] = "application/json";
- const response = await fetch(path, {method, headers, body: JSON.stringify(body), signal});
+ const response = await fetch(path, {credentials: guestMode ? "omit" : "same-origin", method, headers, body: JSON.stringify(body), signal});
  const data = await response.json();
  if (!response.ok) {
   const error = new Error(typeof data.detail === "string" ? data.detail : "Không thể xử lý yêu cầu.");
@@ -432,7 +439,7 @@ async function updateFavorite(movie, save) {
 
 function showAccount() {
  document.body.classList.toggle("signed-in", Boolean(account));
- $("accountMenuLabel").textContent = account ? "Tài khoản" : "Đăng nhập";
+ $("accountMenuLabel").textContent = guestMode ? "Khách · Không lưu lịch sử" : account ? "Tài khoản" : "Đăng nhập";
  $("loginForm").hidden = Boolean(account);
  $("logoutButton").hidden = !account;
  $("adminLink").hidden = account?.is_admin !== true;
@@ -443,6 +450,7 @@ function showAccount() {
 
 async function restoreAccount() {
  try {
+  if (guestMode) return;
   account = (await api("/api/auth/me")).user;
   showAccount();
   await loadAccountHistory();
@@ -624,7 +632,7 @@ function showCurrentPage() {
   top: "discover", rated: "discover", random: "discover",
   genres: "discover", newest: "discover", suggestions: "discover"
  };
- const page = aliases[hash] || hash;
+ const page = guestMode && (aliases[hash] || hash) === "library" ? "home" : aliases[hash] || hash;
  const allowed = ["home","discover","personal","group","library","analytics","about","search","recommendations"];
  const nextPage = allowed.includes(page) ? page : "home";
  if (nextPage === currentPage && hash === currentRoute) return;
@@ -1250,7 +1258,7 @@ const taste = moviePicker($("tasteMovies"), "Phim yêu thích");
 const tasteStorageKey = "da4-taste-profile";
 let savedTaste = {movies: [], genres: []};
 try {
- const stored = JSON.parse(sessionStorage.getItem(tasteStorageKey));
+ const stored = guestMode ? null : JSON.parse(sessionStorage.getItem(tasteStorageKey));
  if (Array.isArray(stored?.movies) && Array.isArray(stored?.genres)) savedTaste = stored;
 } catch {}
 for (const movie of savedTaste.movies.slice(0, 5)) {
@@ -1299,7 +1307,7 @@ async function showNewRecommendations(button, status, page, title, path, payload
   }
   if (page === "taste" || page === "personal") {
    try {
-    sessionStorage.setItem(tasteStorageKey, JSON.stringify({
+    if (!guestMode) sessionStorage.setItem(tasteStorageKey, JSON.stringify({
      genres: payload.genres, movies: [...taste.selected.values()].filter(movie => payload.movie_ids.includes(movie.movieId))
     }));
    } catch {}
@@ -1414,5 +1422,13 @@ $("catalogNext").onclick = () => loadCatalog(catalogPage + 1);
 $("popularShortcut").onclick = () => openPage("home");
 showCurrentPage();
 </script>
-<script defer src="/static/session-watch.js?v=1" data-session-url="/api/auth/me" data-sso-probe></script>
+<script>
+if (new URLSearchParams(location.search).get("guest") !== "1") {
+ const watch = document.createElement("script");
+ watch.src = "/static/session-watch.js?v=1";
+ watch.setAttribute("data-session-url", "/api/auth/me");
+ watch.setAttribute("data-sso-probe", "");
+ document.head.append(watch);
+}
+</script>
 </body></html>
