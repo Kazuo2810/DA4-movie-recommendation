@@ -195,7 +195,7 @@
 const guestMode = new URLSearchParams(location.search).get("guest") === "1";
 if (guestMode) {
  document.querySelector('a[href="#library"]').style.display = "none";
- document.getElementById("guestEntry").textContent = "Không lưu lịch sử · Thoát chế độ khách";
+ document.getElementById("guestEntry").textContent = "Thoát chế độ khách";
  document.getElementById("guestEntry").href = "/";
 }
 const $=id=>document.getElementById(id);
@@ -439,7 +439,7 @@ async function updateFavorite(movie, save) {
 
 function showAccount() {
  document.body.classList.toggle("signed-in", Boolean(account));
- $("accountMenuLabel").textContent = guestMode ? "Khách · Không lưu lịch sử" : account ? "Tài khoản" : "Đăng nhập";
+ $("accountMenuLabel").textContent = guestMode ? "Khách" : account ? "Tài khoản" : "Đăng nhập";
  $("loginForm").hidden = Boolean(account);
  $("logoutButton").hidden = !account;
  $("adminLink").hidden = account?.is_admin !== true;
