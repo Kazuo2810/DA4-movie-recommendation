@@ -6,6 +6,7 @@ restricted to the earliest holdout timestamp for the evaluation model.
 """
 from __future__ import annotations
 
+from datetime import datetime, timezone
 from itertools import islice
 from math import log2
 from pathlib import Path
@@ -193,6 +194,65 @@ def evaluate_rankings(model, train, targets, methods, k, seed_count=5):
     }
 
 
+def global_time_holdout(ratings, holdout_fraction=0.2):
+    """Split every user's events at the same timestamp, keeping ties together."""
+    if not 0 < holdout_fraction < 1:
+        raise ValueError("holdout_fraction must be between 0 and 1.")
+    timestamps = ratings["timestamp"].sort_values()
+    if len(timestamps) < 2 or timestamps.isna().any():
+        raise ValueError("Global evaluation requires at least two timestamped ratings.")
+    first_holdout = max(1, int(len(timestamps) * (1 - holdout_fraction)))
+    cutoff = int(timestamps.iloc[first_holdout])
+    train = ratings.loc[ratings.timestamp < cutoff]
+    holdout = ratings.loc[ratings.timestamp >= cutoff]
+    if train.empty:
+        raise ValueError("Global cutoff leaves no training ratings.")
+    return train, holdout, cutoff
+
+
+def global_targets(history, window):
+    """Score users with at least three positive seeds and one future positive."""
+    positive_counts = history.loc[history.rating >= 4].groupby("userId").size()
+    eligible_users = positive_counts[positive_counts >= 3].index
+    return window.loc[(window.rating >= 4) & window.userId.isin(eligible_users)]
+
+
+def evaluate_global_time(ratings, artifact_dir, methods, candidates, k, holdout_fraction):
+    development, test_window, test_cutoff = global_time_holdout(ratings, holdout_fraction)
+    train, validation_window, validation_cutoff = global_time_holdout(development)
+    validation = global_targets(train, validation_window)
+    test = global_targets(development, test_window)
+    if validation.empty or test.empty:
+        raise ValueError("Global evaluation requires eligible users in validation and test.")
+
+    artifact = artifact_dir / "movie_recommender.joblib"
+    # Tag timestamps are integer seconds and the trainer's cutoff is inclusive.
+    main(train, artifact_dir, tags_cutoff_timestamp=validation_cutoff - 1)
+    validation_metrics = evaluate_rankings(
+        MovieRecommender(artifact), train, validation, candidates, k
+    )
+    weight = max(candidates, key=lambda key: validation_metrics[key][f"ndcg_at_{k}"])
+    main(development, artifact_dir, tags_cutoff_timestamp=test_cutoff - 1)
+    model = MovieRecommender(artifact)
+    return {
+        "evaluation": "Global chronological holdout. Ratings and tags at or after each cutoff are excluded from the corresponding model. Titles and genres come from the static MovieLens catalog.",
+        "validation_cutoff_utc": datetime.fromtimestamp(validation_cutoff, timezone.utc).isoformat(),
+        "test_cutoff_utc": datetime.fromtimestamp(test_cutoff, timezone.utc).isoformat(),
+        "validation_training_interactions": len(train),
+        "validation_interactions": len(validation_window),
+        "validation_users": int(validation.userId.nunique()),
+        "training_interactions": len(development),
+        "test_interactions": len(test_window),
+        "test_relevant_interactions": len(test),
+        "users_evaluated": int(test.userId.nunique()),
+        "selected_collaborative_weight": float(weight),
+        "validation_metrics": validation_metrics,
+        "metrics": evaluate_rankings(
+            model, development, test, {**methods, "hybrid_tuned": candidates[weight]}, k
+        ),
+    }
+
+
 def evaluate(k: int = 10, holdout_fraction: float = 0.2):
     download_dataset()
     ratings = pd.read_csv(DATA_DIR / "ml-latest-small" / "ratings.csv")
@@ -232,6 +292,9 @@ def evaluate(k: int = 10, holdout_fraction: float = 0.2):
         }
         cold_start["up_to_5"] = results["hybrid"]
         sample = qualitative_sample(model, sample_size=10, k=k)
+        global_time = evaluate_global_time(
+            ratings, artifact_dir, methods, candidates, k, holdout_fraction
+        )
 
     # Publish a production artifact trained on the complete dataset, but keep
     # the tuned weight selected only from validation (never from test metrics).
@@ -262,6 +325,7 @@ def evaluate(k: int = 10, holdout_fraction: float = 0.2):
         "cold_start_metrics_by_seed_limit": cold_start,
         "qualitative_sample": sample,
         "metrics": results,
+        "global_time_holdout": global_time,
     }
     report_dir = Path("reports")
     report_dir.mkdir(parents=True, exist_ok=True)
