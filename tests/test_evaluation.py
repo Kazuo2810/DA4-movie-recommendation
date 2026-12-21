@@ -3,7 +3,7 @@ import math
 import pandas as pd
 import pytest
 
-from training.evaluate import ranking_metrics, temporal_holdout
+from training.evaluate import global_targets, global_time_holdout, ranking_metrics, temporal_holdout
 from training.train import filter_tags_to_training_window
 
 
@@ -41,6 +41,22 @@ def test_temporal_holdout_requires_valid_fraction():
     ratings = pd.DataFrame(columns=["userId", "movieId", "rating", "timestamp"])
     with pytest.raises(ValueError):
         temporal_holdout(ratings, holdout_fraction=1.0)
+
+
+def test_global_cutoff_keeps_equal_timestamps_in_holdout_for_all_users():
+    ratings = pd.DataFrame({
+        "userId": [1, 2, 1, 1, 2, 1, 2, 3],
+        "movieId": range(1, 9),
+        "rating": [4, 5, 4, 5, 4, 4, 2, 5],
+        "timestamp": [1, 1, 2, 3, 4, 4, 5, 6],
+    })
+    train, holdout, cutoff = global_time_holdout(ratings, holdout_fraction=0.375)
+    assert cutoff == 4
+    assert train.movieId.tolist() == [1, 2, 3, 4]
+    assert holdout.movieId.tolist() == [5, 6, 7, 8]
+    assert global_targets(train, holdout).movieId.tolist() == [6]
+    tags = pd.DataFrame({"timestamp": [cutoff - 1, cutoff, cutoff + 1]})
+    assert filter_tags_to_training_window(tags, train, cutoff - 1).timestamp.tolist() == [3]
 
 
 def test_training_tags_are_limited_to_training_timestamp():

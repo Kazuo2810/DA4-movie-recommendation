@@ -1243,6 +1243,21 @@ async function loadEvaluation() {
   metricChoice.onchange=drawMetrics;drawMetrics();chart.append(metricChoice,chartRows);
   const results = $("evaluationResults");
   results.replaceChildren(charts, chart, table);
+  const globalReport = report.global_time_holdout;
+  if (globalReport?.metrics) {
+   const globalMethods = methods.filter(method => globalReport.metrics[method]);
+   const heading = document.createElement("h3");
+   heading.textContent = "Đánh giá theo mốc thời gian chung";
+   const summary = document.createElement("p");
+   const cutoff = new Date(globalReport.test_cutoff_utc).toLocaleDateString("vi-VN", {timeZone:"UTC"});
+   summary.textContent = cutoff+" (UTC) · "+globalReport.users_evaluated+" người dùng. Mô hình chỉ học từ lượt chấm và thẻ có trước mốc.";
+   const globalMetric = method => Number(globalReport.metrics[method]?.["ndcg_at_"+report.k]);
+   const label = "NDCG@"+report.k;
+   results.append(heading, summary, horizontalEvaluationChart(
+    "So sánh "+label, globalMethods, [{label, get:globalMetric}],
+    Math.max(...globalMethods.map(globalMetric), 0.01)*1.12
+   ));
+  }
   try {
    results.prepend(adaptiveEvaluation(await api("/api/evaluation/adaptive")));
   } catch {

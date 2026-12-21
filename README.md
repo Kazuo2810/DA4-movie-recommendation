@@ -56,6 +56,12 @@ Tags cũng được lọc theo thời gian: mô hình validation/test chỉ dùn
 
 Báo cáo so sánh Hybrid mặc định, Hybrid tinh chỉnh, Collaborative, Content-Based, Adjusted Cosine, Matrix Factorization (SVD) và Popularity bằng Precision@10, Recall@10, NDCG@10, MAP@10, Hit Rate@10, Catalog Coverage, Intra-list Diversity và Novelty. Diversity dùng khoảng cách Jaccard giữa tập thể loại của các phim trong Top-K; Novelty là self-information chuẩn hóa theo tần suất rating của phim. Trọng số Hybrid được chọn trên validation; test chỉ dùng một lần để báo cáo kết quả. Kết quả được ghi vào `reports/evaluation_latest_small.json`.
 
+### Đánh giá theo mốc thời gian chung
+
+Cùng lệnh `python -m training.evaluate` tạo thêm mục `global_time_holdout` trong báo cáo và biểu đồ NDCG@10 trên trang **Phân tích mô hình**. Mốc test lấy tại vị trí chia 80/20 của toàn bộ lượt chấm theo thời gian. Các lượt chấm trùng giây với mốc đều vào cửa sổ test. Mốc validation được chọn tương tự trong phần trước mốc test.
+
+Ở mỗi lần đánh giá, mọi lượt chấm và tag từ mốc tương ứng trở đi đều bị loại khỏi huấn luyện. Tiêu đề và thể loại lấy từ danh mục MovieLens tĩnh. Tập chấm điểm gồm người dùng có ít nhất ba phim đã chấm từ 4/5 trước mốc và ít nhất một phim chấm từ 4/5 trong cửa sổ đánh giá. Trọng số Hybrid của phép đo này được chọn trên validation riêng. Báo cáo giữ bảng theo từng người dùng để đối chiếu. Hai bảng có thể đo trên các nhóm người dùng khác nhau.
+
 ### Thí nghiệm Hybrid thích ứng cho người dùng mới
 
 Hybrid thích ứng xếp hạng bằng tổng có trọng số của ba điểm đã chuẩn hóa về

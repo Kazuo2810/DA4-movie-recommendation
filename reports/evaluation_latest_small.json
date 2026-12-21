@@ -12,7 +12,7 @@
   "training_interactions": 79415,
   "validation_interactions": 15926,
   "validation_users": 574,
-  "selected_collaborative_weight": 0.85,
+  "selected_collaborative_weight": 0.7,
   "evaluated_methods": [
     "hybrid",
     "hybrid_tuned",
@@ -28,44 +28,44 @@
   ],
   "validation_metrics": {
     "0.55": {
-      "precision_at_10": 0.055052,
-      "recall_at_10": 0.089669,
-      "ndcg_at_10": 0.083903,
-      "map_at_10": 0.042566,
-      "hit_rate_at_10": 0.348432,
-      "diversity_at_10": 0.487644,
-      "novelty_at_10": 0.709495,
-      "catalog_coverage": 0.206323
+      "precision_at_10": 0.054878,
+      "recall_at_10": 0.089514,
+      "ndcg_at_10": 0.083936,
+      "map_at_10": 0.042621,
+      "hit_rate_at_10": 0.34669,
+      "diversity_at_10": 0.486795,
+      "novelty_at_10": 0.709263,
+      "catalog_coverage": 0.205913
     },
     "0.35": {
-      "precision_at_10": 0.030314,
-      "recall_at_10": 0.041438,
-      "ndcg_at_10": 0.048745,
-      "map_at_10": 0.02397,
+      "precision_at_10": 0.030488,
+      "recall_at_10": 0.041493,
+      "ndcg_at_10": 0.048935,
+      "map_at_10": 0.024072,
       "hit_rate_at_10": 0.224739,
-      "diversity_at_10": 0.276418,
-      "novelty_at_10": 0.764355,
-      "catalog_coverage": 0.239889
+      "diversity_at_10": 0.2762,
+      "novelty_at_10": 0.764118,
+      "catalog_coverage": 0.239786
     },
     "0.7": {
-      "precision_at_10": 0.065157,
-      "recall_at_10": 0.098336,
-      "ndcg_at_10": 0.096261,
-      "map_at_10": 0.048654,
-      "hit_rate_at_10": 0.402439,
-      "diversity_at_10": 0.604997,
-      "novelty_at_10": 0.694743,
-      "catalog_coverage": 0.192466
+      "precision_at_10": 0.065331,
+      "recall_at_10": 0.098406,
+      "ndcg_at_10": 0.096529,
+      "map_at_10": 0.048782,
+      "hit_rate_at_10": 0.404181,
+      "diversity_at_10": 0.606534,
+      "novelty_at_10": 0.694381,
+      "catalog_coverage": 0.192158
     },
     "0.85": {
       "precision_at_10": 0.064808,
       "recall_at_10": 0.099243,
-      "ndcg_at_10": 0.096391,
-      "map_at_10": 0.048545,
+      "ndcg_at_10": 0.096241,
+      "map_at_10": 0.048436,
       "hit_rate_at_10": 0.398955,
-      "diversity_at_10": 0.68505,
-      "novelty_at_10": 0.68958,
-      "catalog_coverage": 0.19031
+      "diversity_at_10": 0.686054,
+      "novelty_at_10": 0.689478,
+      "catalog_coverage": 0.190105
     }
   },
   "cold_start_metrics_by_seed_limit": {
@@ -75,29 +75,29 @@
       "ndcg_at_10": 0.064064,
       "map_at_10": 0.027974,
       "hit_rate_at_10": 0.327674,
-      "diversity_at_10": 0.549782,
-      "novelty_at_10": 0.711753,
-      "catalog_coverage": 0.244508
+      "diversity_at_10": 0.548784,
+      "novelty_at_10": 0.711581,
+      "catalog_coverage": 0.245124
     },
     "up_to_3": {
       "precision_at_10": 0.053141,
-      "recall_at_10": 0.062002,
-      "ndcg_at_10": 0.071481,
-      "map_at_10": 0.033494,
-      "hit_rate_at_10": 0.33107,
-      "diversity_at_10": 0.496805,
-      "novelty_at_10": 0.704227,
-      "catalog_coverage": 0.22634
+      "recall_at_10": 0.062185,
+      "ndcg_at_10": 0.071513,
+      "map_at_10": 0.033548,
+      "hit_rate_at_10": 0.329372,
+      "diversity_at_10": 0.495778,
+      "novelty_at_10": 0.704394,
+      "catalog_coverage": 0.226237
     },
     "up_to_5": {
       "precision_at_10": 0.059932,
-      "recall_at_10": 0.069842,
-      "ndcg_at_10": 0.081141,
-      "map_at_10": 0.038487,
-      "hit_rate_at_10": 0.370119,
-      "diversity_at_10": 0.482215,
-      "novelty_at_10": 0.697221,
-      "catalog_coverage": 0.207247
+      "recall_at_10": 0.070028,
+      "ndcg_at_10": 0.081208,
+      "map_at_10": 0.038569,
+      "hit_rate_at_10": 0.368421,
+      "diversity_at_10": 0.479665,
+      "novelty_at_10": 0.697523,
+      "catalog_coverage": 0.207144
     }
   },
   "qualitative_sample": [
@@ -268,7 +268,7 @@
             "shared_genres": [],
             "common_raters": 179,
             "collaborative_similarity": 0.6836,
-            "content_similarity": 0
+            "content_similarity": 0.0
           },
           "common_raters": 179,
           "shares_genre": false
@@ -336,7 +336,7 @@
             "shared_genres": [],
             "common_raters": 172,
             "collaborative_similarity": 0.6143,
-            "content_similarity": 0
+            "content_similarity": 0.0
           },
           "common_raters": 172,
           "shares_genre": false
@@ -373,7 +373,7 @@
             ],
             "common_raters": 117,
             "collaborative_similarity": 0.5259,
-            "content_similarity": 1
+            "content_similarity": 1.0
           },
           "common_raters": 117,
           "shares_genre": true
@@ -397,7 +397,7 @@
             ],
             "common_raters": 85,
             "collaborative_similarity": 0.4817,
-            "content_similarity": 1
+            "content_similarity": 1.0
           },
           "common_raters": 85,
           "shares_genre": true
@@ -622,7 +622,7 @@
             ],
             "common_raters": 116,
             "collaborative_similarity": 0.567,
-            "content_similarity": 1
+            "content_similarity": 1.0
           },
           "common_raters": 116,
           "shares_genre": true
@@ -879,7 +879,7 @@
             ],
             "common_raters": 105,
             "collaborative_similarity": 0.6051,
-            "content_similarity": 1
+            "content_similarity": 1.0
           },
           "common_raters": 105,
           "shares_genre": true
@@ -1341,7 +1341,7 @@
             "shared_genres": [],
             "common_raters": 172,
             "collaborative_similarity": 0.6143,
-            "content_similarity": 0
+            "content_similarity": 0.0
           },
           "common_raters": 172,
           "shares_genre": false
@@ -1365,7 +1365,7 @@
           "genres": "Action|Adventure|Sci-Fi",
           "average_rating": 4.25,
           "rating_count": 190,
-          "recommendation_score": 1,
+          "recommendation_score": 1.0,
           "reasons": [
             "Có mẫu đánh giá tương tự phim bạn chọn",
             "Có thể loại hoặc thẻ nội dung liên quan"
@@ -1379,7 +1379,7 @@
             ],
             "common_raters": 171,
             "collaborative_similarity": 0.8228,
-            "content_similarity": 1
+            "content_similarity": 1.0
           },
           "common_raters": 171,
           "shares_genre": true
@@ -1404,7 +1404,7 @@
             ],
             "common_raters": 151,
             "collaborative_similarity": 0.7577,
-            "content_similarity": 1
+            "content_similarity": 1.0
           },
           "common_raters": 151,
           "shares_genre": true
@@ -1429,7 +1429,7 @@
             ],
             "common_raters": 93,
             "collaborative_similarity": 0.5425,
-            "content_similarity": 1
+            "content_similarity": 1.0
           },
           "common_raters": 93,
           "shares_genre": true
@@ -1454,7 +1454,7 @@
             ],
             "common_raters": 86,
             "collaborative_similarity": 0.5159,
-            "content_similarity": 1
+            "content_similarity": 1.0
           },
           "common_raters": 86,
           "shares_genre": true
@@ -1640,7 +1640,7 @@
             ],
             "common_raters": 69,
             "collaborative_similarity": 0.5523,
-            "content_similarity": 1
+            "content_similarity": 1.0
           },
           "common_raters": 69,
           "shares_genre": true
@@ -1667,7 +1667,7 @@
             ],
             "common_raters": 77,
             "collaborative_similarity": 0.4947,
-            "content_similarity": 1
+            "content_similarity": 1.0
           },
           "common_raters": 77,
           "shares_genre": true
@@ -2019,7 +2019,7 @@
             "shared_genres": [],
             "common_raters": 113,
             "collaborative_similarity": 0.6195,
-            "content_similarity": 0
+            "content_similarity": 0.0
           },
           "common_raters": 113,
           "shares_genre": false
@@ -2149,7 +2149,7 @@
             ],
             "common_raters": 84,
             "collaborative_similarity": 0.5853,
-            "content_similarity": 1
+            "content_similarity": 1.0
           },
           "common_raters": 84,
           "shares_genre": true
@@ -2630,13 +2630,13 @@
   "metrics": {
     "hybrid": {
       "precision_at_10": 0.059932,
-      "recall_at_10": 0.069842,
-      "ndcg_at_10": 0.081141,
-      "map_at_10": 0.038487,
-      "hit_rate_at_10": 0.370119,
-      "diversity_at_10": 0.482215,
-      "novelty_at_10": 0.697221,
-      "catalog_coverage": 0.207247
+      "recall_at_10": 0.070028,
+      "ndcg_at_10": 0.081208,
+      "map_at_10": 0.038569,
+      "hit_rate_at_10": 0.368421,
+      "diversity_at_10": 0.479665,
+      "novelty_at_10": 0.697523,
+      "catalog_coverage": 0.207144
     },
     "collaborative": {
       "precision_at_10": 0.064177,
@@ -2644,9 +2644,9 @@
       "ndcg_at_10": 0.087438,
       "map_at_10": 0.041585,
       "hit_rate_at_10": 0.387097,
-      "diversity_at_10": 0.743932,
-      "novelty_at_10": 0.665511,
-      "catalog_coverage": 0.178916
+      "diversity_at_10": 0.743001,
+      "novelty_at_10": 0.665446,
+      "catalog_coverage": 0.178403
     },
     "adjusted": {
       "precision_at_10": 0.048387,
@@ -2689,14 +2689,141 @@
       "catalog_coverage": 0.077294
     },
     "hybrid_tuned": {
-      "precision_at_10": 0.067402,
-      "recall_at_10": 0.080131,
-      "ndcg_at_10": 0.090478,
-      "map_at_10": 0.043289,
-      "hit_rate_at_10": 0.393888,
-      "diversity_at_10": 0.665764,
-      "novelty_at_10": 0.675571,
-      "catalog_coverage": 0.190002
+      "precision_at_10": 0.067063,
+      "recall_at_10": 0.079838,
+      "ndcg_at_10": 0.090387,
+      "map_at_10": 0.04361,
+      "hit_rate_at_10": 0.400679,
+      "diversity_at_10": 0.592672,
+      "novelty_at_10": 0.682186,
+      "catalog_coverage": 0.194519
+    }
+  },
+  "global_time_holdout": {
+    "evaluation": "Global chronological holdout. Ratings and tags at or after each cutoff are excluded from the corresponding model. Titles and genres come from the static MovieLens catalog.",
+    "validation_cutoff_utc": "2011-09-05T17:39:26+00:00",
+    "test_cutoff_utc": "2016-03-22T08:26:11+00:00",
+    "validation_training_interactions": 64534,
+    "validation_interactions": 16134,
+    "validation_users": 19,
+    "training_interactions": 80668,
+    "test_interactions": 20168,
+    "test_relevant_interactions": 966,
+    "users_evaluated": 28,
+    "selected_collaborative_weight": 0.35,
+    "validation_metrics": {
+      "0.55": {
+        "precision_at_10": 0.031579,
+        "recall_at_10": 0.006778,
+        "ndcg_at_10": 0.035258,
+        "map_at_10": 0.015508,
+        "hit_rate_at_10": 0.210526,
+        "diversity_at_10": 0.424939,
+        "novelty_at_10": 0.828393,
+        "catalog_coverage": 0.018785
+      },
+      "0.35": {
+        "precision_at_10": 0.047368,
+        "recall_at_10": 0.017124,
+        "ndcg_at_10": 0.050667,
+        "map_at_10": 0.020931,
+        "hit_rate_at_10": 0.315789,
+        "diversity_at_10": 0.253786,
+        "novelty_at_10": 0.855476,
+        "catalog_coverage": 0.019298
+      },
+      "0.7": {
+        "precision_at_10": 0.036842,
+        "recall_at_10": 0.008499,
+        "ndcg_at_10": 0.038345,
+        "map_at_10": 0.014401,
+        "hit_rate_at_10": 0.315789,
+        "diversity_at_10": 0.526999,
+        "novelty_at_10": 0.807806,
+        "catalog_coverage": 0.018066
+      },
+      "0.85": {
+        "precision_at_10": 0.036842,
+        "recall_at_10": 0.007515,
+        "ndcg_at_10": 0.037212,
+        "map_at_10": 0.013874,
+        "hit_rate_at_10": 0.315789,
+        "diversity_at_10": 0.657678,
+        "novelty_at_10": 0.805859,
+        "catalog_coverage": 0.017963
+      }
+    },
+    "metrics": {
+      "hybrid": {
+        "precision_at_10": 0.067857,
+        "recall_at_10": 0.033553,
+        "ndcg_at_10": 0.073233,
+        "map_at_10": 0.029147,
+        "hit_rate_at_10": 0.392857,
+        "diversity_at_10": 0.478601,
+        "novelty_at_10": 0.769488,
+        "catalog_coverage": 0.025457
+      },
+      "collaborative": {
+        "precision_at_10": 0.075,
+        "recall_at_10": 0.03566,
+        "ndcg_at_10": 0.067907,
+        "map_at_10": 0.025772,
+        "hit_rate_at_10": 0.357143,
+        "diversity_at_10": 0.765221,
+        "novelty_at_10": 0.751461,
+        "catalog_coverage": 0.023199
+      },
+      "adjusted": {
+        "precision_at_10": 0.071429,
+        "recall_at_10": 0.037746,
+        "ndcg_at_10": 0.085048,
+        "map_at_10": 0.038895,
+        "hit_rate_at_10": 0.392857,
+        "diversity_at_10": 0.749817,
+        "novelty_at_10": 0.666975,
+        "catalog_coverage": 0.02094
+      },
+      "content": {
+        "precision_at_10": 0.014286,
+        "recall_at_10": 0.005143,
+        "ndcg_at_10": 0.015794,
+        "map_at_10": 0.005663,
+        "hit_rate_at_10": 0.107143,
+        "diversity_at_10": 0.119878,
+        "novelty_at_10": 0.840972,
+        "catalog_coverage": 0.023917
+      },
+      "popularity": {
+        "precision_at_10": 0.075,
+        "recall_at_10": 0.034981,
+        "ndcg_at_10": 0.085692,
+        "map_at_10": 0.053853,
+        "hit_rate_at_10": 0.25,
+        "diversity_at_10": 0.788106,
+        "novelty_at_10": 0.545261,
+        "catalog_coverage": 0.006775
+      },
+      "svd": {
+        "precision_at_10": 0.107143,
+        "recall_at_10": 0.049885,
+        "ndcg_at_10": 0.115226,
+        "map_at_10": 0.058731,
+        "hit_rate_at_10": 0.464286,
+        "diversity_at_10": 0.765262,
+        "novelty_at_10": 0.64162,
+        "catalog_coverage": 0.019708
+      },
+      "hybrid_tuned": {
+        "precision_at_10": 0.035714,
+        "recall_at_10": 0.016907,
+        "ndcg_at_10": 0.037755,
+        "map_at_10": 0.012609,
+        "hit_rate_at_10": 0.285714,
+        "diversity_at_10": 0.195281,
+        "novelty_at_10": 0.825466,
+        "catalog_coverage": 0.025867
+      }
     }
   }
 }
